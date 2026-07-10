@@ -50,9 +50,9 @@ def cmd_log(args):
         print(f"{args.kind} 紀錄缺欄位：" + ", ".join(missing), file=sys.stderr)
         return 1
     if args.kind == "loop":
-        rec["delta_pp"] = rec["pre_error_rate"] - rec["post_error_rate"]
+        rec["delta_pp"] = round(rec["pre_error_rate"] - rec["post_error_rate"], 2)
     if args.kind == "tax":
-        rec["tax_pp"] = rec["comp_score"] - rec["raw_score"]
+        rec["tax_pp"] = round(rec["comp_score"] - rec["raw_score"], 2)
     rec["at"] = date.today().isoformat()
     _append_jsonl(Path(args.ns) / fname, rec)
     print(f"已落帳 {args.kind} → {fname}")

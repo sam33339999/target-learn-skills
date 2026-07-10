@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Target-Learn 儀表板</title>
+<style>
+  :root{
+    --page:#f0eee6; --surface:#fbfaf6;
+    --ink:#1f1d18; --ink-2:#57534a; --ink-3:#8c877b;
+    --grid:#e6e2d7; --baseline:#c9c4b6; --hairline:rgba(31,29,24,.10);
+    --coral:#c15f3c;
+    --l1:#3a7cb8; --l2:#2e9668; --l3:#c99a2e; --l4:#9a55a0; --l5:#b0472a;
+    --s1:#9db2c7; --s2:#7495af; --s3:#4d7396; --s4:#2f4b68;
+    --good:#0a7a0a; --warn:#8a6410; --serious:#b0472a;
+    --serif:"Tiempos Text","Source Serif 4",Georgia,"Songti TC",serif;
+    --sans:"Styrene B",-apple-system,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--page);
+       padding:clamp(16px,4vw,44px);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-bottom:22px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--ink-3);text-transform:uppercase;margin-bottom:6px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(22px,3vw,30px)}
+  .ns{border:1px solid var(--hairline);background:var(--surface);border-radius:999px;
+      padding:5px 14px;font-size:12.5px;color:var(--ink-2)}
+  .meta{margin-left:auto;font-size:12px;color:var(--ink-3);text-align:right}
+  .banner{border:1px solid var(--serious);color:var(--serious);background:var(--surface);
+          border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px;display:none}
+  .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:14px}
+  .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:16px 18px;min-width:0}
+  .card h3{font-family:var(--serif);font-size:14.5px;font-weight:600;margin-bottom:2px}
+  .sub{font-size:12px;color:var(--ink-3);margin-bottom:10px}
+  .verdict-card{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .stamp{font-family:var(--serif);font-size:24px;font-weight:700;letter-spacing:.18em;
+         border:3px solid var(--coral);color:var(--coral);border-radius:8px;
+         padding:8px 14px 8px 18px;transform:rotate(-3deg)}
+  .gv{font-size:13px;color:var(--ink-2)}
+  .gv b{font-size:20px;color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--ink-2);margin-top:8px}
+  .it{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .t-label{font-size:12px;color:var(--ink-2)}
+  .t-val{font-size:26px;font-weight:650;margin:3px 0 1px}
+  .t-val small{font-size:13px;font-weight:400;color:var(--ink-3)}
+  .t-sub{font-size:11.5px;color:var(--ink-3)}
+  .empty{font-size:12.5px;color:var(--ink-3);padding:24px 0;text-align:center}
+  svg{display:block;width:100%;height:auto}
+  footer{margin-top:26px;font-size:11.5px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Target-Learn ・ 觀測層</div>
+      <h1>弱點稅儀表板</h1>
+    </div>
+    <span class="ns" id="ns-chip"></span>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <div class="banner" id="stop-loss"></div>
+  <div class="banner" id="knowledge-banner"></div>
+
+  <div class="cards">
+    <div class="card verdict-card" id="verdict-card"></div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>弱點稅曲線</h3>
+      <div class="sub" id="tax-sub">正式回測（雙讀協議）：補償分 − 原始分，目標 0。</div>
+      <div id="tax-plot"></div>
+    </div>
+    <div class="card">
+      <h3>圈級 Δ 序列</h3>
+      <div class="sub">練前 − 練後錯誤率；顏色＝該圈靶向層級。</div>
+      <div id="delta-plot"></div>
+      <div class="legend" id="delta-legend"></div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>內化現況</h3>
+      <div class="sub" id="int-sub"></div>
+      <div id="int-plot"></div>
+      <div class="legend" id="int-legend"></div>
+    </div>
+    <div class="card">
+      <h3>開放錯誤（主因計）</h3>
+      <div class="sub">錯誤庫未燃盡條目——下一圈靶層的依據。</div>
+      <div id="err-plot"></div>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <footer>唯讀快照 ・ <span id="gen"></span> ・ 重跑 <code>scripts/dashboard.py build</code> 即更新 ・ 本頁只消費資產，永不回寫引擎</footer>
+</div>
+
+<script>
+const D = {"exam": "claude-certified-architect-foundations", "weakness": "英文題幹解碼在漏分（翻譯後可過、原文不過）", "generated_at": "2026-07-10", "stats_params": {"min_retest_n": 40, "error_band_pp": 2.5, "delta_zero_pp": 2.0, "knowledge_floor_pct": 20}, "layers": [{"id": "L1", "name": "術語層"}, {"id": "L2", "name": "題幹句式層"}, {"id": "L3", "name": "選項辨析層"}, {"id": "L4", "name": "速度整合層"}], "verdict": {"retest": "R0", "raw_score": 57.5, "threshold": 75, "pass_line": 70, "margin": 5, "last_tax_pp": 18.3, "error_band_pp": 2.5, "cond1": false, "cond2": false, "branch": "training", "recommendation": "繼續訓練；若多圈後弱點稅不收斂，先確認知識底盤門檻，再回 setup 檢查弱點假說與補償器（FRAMEWORK §12）。"}, "verdict_error": null, "tax_curve": [{"retest": "R0", "loop": 0, "raw_score": 57.5, "comp_score": 75.8, "n": 40, "tax_pp": 18.3, "at": "2026-07-10"}], "loops": [{"loop": 1, "target_layer": "L2", "pre_error_rate": 40, "post_error_rate": 20, "n_pre": 10, "n_post": 10, "delta_pp": 20, "at": "2026-07-10"}, {"loop": 4, "target_layer": "L3", "pre_error_rate": 30, "post_error_rate": 29, "n_pre": 10, "n_post": 10, "delta_pp": 1, "at": "2026-07-10"}, {"loop": 5, "target_layer": "L3", "pre_error_rate": 29, "post_error_rate": 28.5, "n_pre": 10, "n_post": 10, "delta_pp": 0.5, "at": "2026-07-10"}], "closed_set": {"total": 1, "by_state": {"未觸及": 0, "訓練中": 0, "短期通過": 0, "已內化": 1}, "score": 1.0}, "open_errors_by_layer": {"L2": 1}, "knowledge_gap_count": 1, "pool": {"total": 1, "review_eligible": 0, "per_retest": 40, "remaining_retests": 0}, "stop_loss": {"layer": "L3", "message": "連續兩圈 Δ<2.0pp——換練法，勿加量硬刷"}};
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const LAYCOL = {};
+D.layers.forEach((l, i) => LAYCOL[l.id] = css("--l" + Math.min(i + 1, 5)));
+const SCOL = ["未觸及","訓練中","短期通過","已內化"].map((s,i)=>[s, css("--s"+(i+1))]);
+const el = (t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+const txt = (e,s)=>{e.textContent=s;return e;};
+const empty = (id,msg)=>{document.getElementById(id).innerHTML=`<div class="empty">${msg}</div>`;};
+
+/* header */
+document.getElementById("ns-chip").textContent = D.exam + " × " + D.weakness;
+document.getElementById("gen").textContent = "產出於 " + D.generated_at;
+const lastLoop = D.loops.length ? D.loops[D.loops.length-1].loop : "—";
+document.getElementById("meta").innerHTML =
+  `已完成圈 <b>${lastLoop}</b> ・ 正式回測 <b>${D.tax_curve.length}</b> 次`;
+
+/* banners */
+if (D.stop_loss) {
+  const b = document.getElementById("stop-loss");
+  b.style.display = "block";
+  b.textContent = `⚠ 練法止損（${D.stop_loss.layer}）：${D.stop_loss.message}`;
+}
+
+/* verdict */
+const vc = document.getElementById("verdict-card");
+const BRANCH = {graduate:"畢業", ready:"可應考", knowledge_shift:"切知識軌", training:"訓練中"};
+if (D.verdict) {
+  const v = D.verdict;
+  vc.innerHTML = `<div class="stamp">${BRANCH[v.branch]||v.branch}</div>
+    <div class="gv">裸答 <b>${v.raw_score}</b> ／門檻 ${v.threshold}（及格 ${v.pass_line}＋邊際 ${v.margin}）<br>
+    弱點稅 <b>${v.last_tax_pp}pp</b> ／畢業判準 ≤${v.error_band_pp}pp 連續兩次<br>
+    <span style="color:var(--ink-3)">${v.recommendation}</span></div>`;
+} else {
+  vc.innerHTML = `<div class="gv">尚無出口判定：${D.verdict_error || "資料不足"}</div>`;
+}
+
+/* tax line */
+(function(){
+  const t = D.tax_curve;
+  if (!t.length) return empty("tax-plot","尚無正式回測——跑 /target-review 建立基線");
+  const W=440,H=220,m={t:14,r:52,b:30,l:36},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const band = D.stats_params.error_band_pp;
+  const ymax = Math.max(20, Math.ceil(Math.max(...t.map(d=>d.tax_pp+band))/5)*5);
+  const X=i=>m.l+(t.length===1?pw/2:pw*i/(t.length-1)), Y=v=>m.t+ph*(1-v/ymax);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`});
+  for(let g=0;g<=4;g++){const val=ymax*g/4,y=Y(val);
+    svg.appendChild(el("line",{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:css("--grid")}));
+    svg.appendChild(txt(el("text",{x:m.l-6,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")}),Math.round(val)));}
+  if (t.length>1){
+    let up="",dn="";
+    t.forEach((d,i)=>{up+=(i?"L":"M")+X(i)+" "+Y(Math.min(d.tax_pp+band,ymax))+" ";});
+    for(let i=t.length-1;i>=0;i--){dn+="L"+X(i)+" "+Y(Math.max(t[i].tax_pp-band,0))+" ";}
+    svg.appendChild(el("path",{d:up+dn+"Z",fill:"rgba(193,95,60,.13)"}));
+    let ln="";t.forEach((d,i)=>{ln+=(i?"L":"M")+X(i)+" "+Y(d.tax_pp)+" ";});
+    svg.appendChild(el("path",{d:ln,fill:"none",stroke:css("--coral"),"stroke-width":2,"stroke-linecap":"round"}));
+  }
+  t.forEach((d,i)=>{
+    svg.appendChild(el("circle",{cx:X(i),cy:Y(d.tax_pp),r:4.5,fill:css("--coral"),stroke:css("--surface"),"stroke-width":2}));
+    svg.appendChild(txt(el("text",{x:X(i),y:m.t+ph+15,"text-anchor":"middle","font-size":10,fill:css("--ink-3")}),`${d.retest}・圈${d.loop}`));});
+  const last=t[t.length-1];
+  svg.appendChild(txt(el("text",{x:X(t.length-1)+9,y:Y(last.tax_pp)+4,"font-size":11.5,"font-weight":650,fill:css("--coral")}),last.tax_pp.toFixed(1)+"pp"));
+  svg.appendChild(txt(el("text",{x:W-m.r+7,y:Y(0)+3,"font-size":10,fill:css("--ink-3")}),"目標 0"));
+  document.getElementById("tax-plot").appendChild(svg);
+})();
+
+/* delta bars */
+(function(){
+  const L = D.loops;
+  if (!L.length) return empty("delta-plot","尚無圈級紀錄——跑 /target-learn loop");
+  const W=440,H=200,m={t:16,r:8,b:26,l:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
+  const ymax=Math.max(10,Math.ceil(Math.max(...L.map(d=>d.delta_pp))/4)*4);
+  const n=L.length,bw=Math.max(6,Math.floor(pw/n)-2);
+  const X=i=>m.l+pw*i/n+1, Y=v=>m.t+ph*(1-v/ymax);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`});
+  for(let g=0;g<=4;g++){const val=ymax*g/4,y=Y(val);
+    svg.appendChild(el("line",{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:css("--grid")}));
+    svg.appendChild(txt(el("text",{x:m.l-6,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")}),Math.round(val)));}
+  L.forEach((d,i)=>{
+    const c=LAYCOL[d.target_layer]||css("--ink-3");
+    if(d.delta_pp>0)
+      svg.appendChild(el("rect",{x:X(i),y:Y(d.delta_pp),width:bw,height:ph*d.delta_pp/ymax,fill:c,rx:3}));
+    else
+      svg.appendChild(el("rect",{x:X(i),y:Y(0)-2,width:bw,height:2,fill:c}));
+    svg.appendChild(txt(el("text",{x:X(i)+bw/2,y:m.t+ph+15,"text-anchor":"middle","font-size":9.5,fill:css("--ink-3")}),d.loop));});
+  svg.appendChild(el("line",{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:css("--baseline")}));
+  document.getElementById("delta-plot").appendChild(svg);
+  document.getElementById("delta-legend").innerHTML =
+    D.layers.map(l=>`<span class="it"><span class="sw" style="background:${LAYCOL[l.id]}"></span>${l.id} ${l.name}</span>`).join("");
+})();
+
+/* internalization stacked bar */
+(function(){
+  const cs = D.closed_set;
+  document.getElementById("int-sub").textContent = cs.total
+    ? `內化成績 ${cs.by_state["已內化"]}/${cs.total}${cs.score!=null?`＝${(cs.score*100).toFixed(1)}%`:""}——分母隨窮舉成長、狀態可回退。`
+    : "";
+  if (!cs.total) return empty("int-plot","封閉集合尚無元素——loop 訓練段會逐步窮舉");
+  const W=440,H=64,m=6,pw=W-m*2;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`});
+  let x=m;
+  SCOL.forEach(([s,c])=>{
+    const v=cs.by_state[s]||0;if(!v)return;
+    const w=pw*v/cs.total;
+    svg.appendChild(el("rect",{x,y:14,width:Math.max(w-2,1),height:26,fill:c,rx:4}));
+    if(w>26) svg.appendChild(txt(el("text",{x:x+w/2-1,y:31,"text-anchor":"middle","font-size":11,fill:"#fdfcf9"}),v));
+    x+=w;});
+  document.getElementById("int-plot").appendChild(svg);
+  document.getElementById("int-legend").innerHTML =
+    SCOL.map(([s,c])=>`<span class="it"><span class="sw" style="background:${c}"></span>${s} ${cs.by_state[s]||0}</span>`).join("");
+})();
+
+/* open errors bars */
+(function(){
+  const entries = D.layers.map(l=>[l, D.open_errors_by_layer[l.id]||0]);
+  if (!entries.some(([,v])=>v)) return empty("err-plot","錯誤庫目前是空的");
+  const W=440,rowH=30,m={l:120,r:40},H=entries.length*rowH+8;
+  const vmax=Math.max(...entries.map(([,v])=>v),1),pw=W-m.l-m.r;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`});
+  entries.forEach(([l,v],i)=>{
+    const y=6+i*rowH;
+    svg.appendChild(txt(el("text",{x:m.l-10,y:y+15,"text-anchor":"end","font-size":11.5,fill:css("--ink-2")}),`${l.id} ${l.name}`));
+    svg.appendChild(el("rect",{x:m.l,y:y+4,width:Math.max(pw*v/vmax,2),height:14,fill:LAYCOL[l.id],rx:4}));
+    svg.appendChild(txt(el("text",{x:m.l+Math.max(pw*v/vmax,2)+8,y:y+15,"font-size":11.5,"font-weight":650,fill:css("--ink-2")}),v));});
+  document.getElementById("err-plot").appendChild(svg);
+})();
+
+/* tiles */
+(function(){
+  const p = D.pool, warn = p.remaining_retests<=1;
+  const tiles = [
+    {label:"回測池餘量", val:`${p.review_eligible}<small> 題未污染</small>`,
+     sub:`每次回測 ${p.per_retest} 題 → 剩 ${p.remaining_retests} 次${warn?"　⚠ 先補題再排回測":""}`,
+     cls: warn?"warn":""},
+    {label:"知識缺口", val:`${D.knowledge_gap_count}<small> 筆</small>`,
+     sub:`知識底盤門檻 ≤${D.stats_params.knowledge_floor_pct}%（超標則弱點稅暫停採信）`},
+    {label:"統計紀律", val:`n≥${D.stats_params.min_retest_n}<small>／回測</small>`,
+     sub:`誤差 ±${D.stats_params.error_band_pp}pp ・ Δ≈0 判準 <${D.stats_params.delta_zero_pp}pp`},
+  ];
+  document.getElementById("tiles").innerHTML = tiles.map(t=>`
+    <div class="card"><div class="t-label">${t.label}</div>
+    <div class="t-val" ${t.cls?'style="color:var(--warn)"':""}>${t.val}</div>
+    <div class="t-sub">${t.sub}</div></div>`).join("");
+})();
+</script>
+</body>
+</html>

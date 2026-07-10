@@ -57,5 +57,9 @@
   "error_band_pp": 2.5,
   "delta_zero_pp": 2.0,
   "knowledge_floor_pct": 20
+ },
+ "exam_meta": {
+  "pass_line": 70,
+  "margin": 5
  }
 }

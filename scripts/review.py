@@ -54,7 +54,7 @@ def verdict(ns, pass_line=None, margin=None):
         "threshold": threshold,
         "pass_line": pass_line,
         "margin": margin,
-        "last_tax_pp": last["tax_pp"],
+        "last_tax_pp": round(last["tax_pp"], 2),
         "error_band_pp": band,
         "cond1": cond1,
         "cond2": cond2,
