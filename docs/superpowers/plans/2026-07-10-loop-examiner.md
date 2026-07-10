@@ -35,7 +35,7 @@
   loop={loop,target_layer,pre_error_rate,post_error_rate,n_pre,n_post[,note]}；
   tax={retest,loop,raw_score,comp_score,n}。
 
-- [ ] 失敗測試 → 確認失敗 → 實作 → 全綠 → Commit `feat(loop): ledger log`
+- [x] 失敗測試 → 確認失敗 → 實作 → 全綠 → Commit `feat(loop): ledger log`
 
 ### Task 2: ledger.py closed-set（內化狀態機）
 
@@ -46,7 +46,7 @@
   短期通過→已內化 需 `loop - passed_loop >= min_gap`，不足則不變更並 exit 1。
 - 儲存：closed-set.jsonl 每元素一行，變更時整檔重寫。
 
-- [ ] 失敗測試（含回退與間隔不足案例）→ 實作 → 全綠 → Commit `feat(loop): 內化狀態機`
+- [x] 失敗測試（含回退與間隔不足案例）→ 實作 → 全綠 → Commit `feat(loop): 內化狀態機`
 
 ### Task 3: ledger.py status（下一圈決策聚合）
 
@@ -56,23 +56,23 @@
   `open_errors_by_layer`（errors.jsonl 主因計）、`last_tax`、
   `stop_loss`（偵測到時含 layer 與訊息）、`knowledge_gap_count`。
 
-- [ ] 失敗測試（含止損偵測：兩筆同層低 Δ）→ 實作 → 全綠 → Commit `feat(loop): status 聚合與練法止損`
+- [x] 失敗測試（含止損偵測：兩筆同層低 Δ）→ 實作 → 全綠 → Commit `feat(loop): status 聚合與練法止損`
 
 ### Task 4: agents/examiner.md＋註冊
 
 - frontmatter：name examiner、tools [Bash, Read]；鐵律：自行取樣、交卷前守密、
   判定四分支、結構化回傳；訊息協定：`[導演]` 標記。
 - symlink 至 `~/.claude/agents/examiner.md`。
-- [ ] 撰寫 → 註冊 → Commit `feat(loop): examiner agent`
+- [x] 撰寫 → 註冊 → Commit `feat(loop): examiner agent`
 
 ### Task 5: SKILL.md loop 模式＋README 同步
 
 - 圈 0（純診斷＋假說檢定＋知識底盤檢查）；圈 N（六步：定靶→examiner 取題→
   A/B 逐題→靶向訓練→練後回測→圈末結算清單）；examiner spawn 契約與訊息格式。
 - README：未做清單移除 loop；補「日常一圈長什麼樣」節。
-- [ ] 撰寫 → 核對 CLI 引用 → Commit `feat(skill): loop 模式`
+- [x] 撰寫 → 核對 CLI 引用 → Commit `feat(skill): loop 模式`
 
 ### Task 6: 端到端煙霧（CLI 層模擬一圈）
 
-- [ ] 在 runtime/demo 上：closed-set add→touch→pass；log error/loop/tax/gap；
+- [x] 在 runtime/demo 上：closed-set add→touch→pass；log error/loop/tax/gap；
   status 顯示聚合與（構造兩筆低 Δ 後的）stop_loss → 提交 demo 產物。
