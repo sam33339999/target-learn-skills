@@ -6,8 +6,15 @@ description: 弱點參數化培訓框架的操作入口。本期僅 bank 模式�
 # target-learn
 
 依第一個參數路由：`bank`（本期）｜`setup`／`loop`／`dashboard`（未實作，
-規格見 docs/skill-architecture.md）。憲法：FRAMEWORK.md；題庫規格：
-docs/question-bank-pipeline.md。
+規格見 docs/skill-architecture.md）。
+
+## 資料位置
+
+- **倉庫根**：`REPO=/Users/yaxin/Projects/SKILLs/target-learn`——
+  本文件所有相對路徑（`scripts/`、`runtime/`、`docs/`、FRAMEWORK.md）都以它為基準；
+  **所有 CLI 命令一律 `cd "$REPO"` 後執行**（skill 可能從任何 cwd 被呼叫）。
+- 憲法：`$REPO/FRAMEWORK.md`；題庫規格：`$REPO/docs/question-bank-pipeline.md`。
+- 狀態資產寫在 `$REPO/runtime/<ns>/`（自產資產可提交；imported.jsonl 受 gitignore）。
 
 ## 共同約定
 
