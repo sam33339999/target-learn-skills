@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Target-Learn 觀測層 — 弱點稅儀表板（Mock）</title>
+<style>
+  :root{
+    --page:#f0eee6; --surface:#fbfaf6;
+    --ink:#1f1d18; --ink-2:#57534a; --ink-3:#8c877b;
+    --grid:#e6e2d7; --baseline:#c9c4b6; --hairline:rgba(31,29,24,.10);
+    --coral:#c15f3c;
+    --l1:#3a7cb8; --l2:#2e9668; --l3:#c99a2e; --l4:#9a55a0;
+    --s1:#9db2c7; --s2:#7495af; --s3:#4d7396; --s4:#2f4b68;
+    --good:#0a7a0a; --warn:#8a6410; --serious:#b0472a;
+    --serif:"Tiempos Text","Source Serif 4",Georgia,"Songti TC",serif;
+    --sans:"Styrene B",-apple-system,"Segoe UI","PingFang TC","Noto Sans TC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--page)}
+  body{
+    font-family:var(--sans);color:var(--ink);background:var(--page);
+    padding:clamp(16px,4vw,48px);line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* ── header ─────────────────────────── */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;margin-bottom:10px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;color:var(--ink-3);text-transform:uppercase;margin-bottom:6px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(24px,3.4vw,34px);letter-spacing:.01em}
+  .ns{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hairline);
+      background:var(--surface);border-radius:999px;padding:5px 14px;font-size:12.5px;color:var(--ink-2)}
+  .ns b{color:var(--ink);font-weight:600}
+  .meta{margin-left:auto;text-align:right;font-size:12px;color:var(--ink-3)}
+  .meta b{color:var(--ink-2);font-weight:600}
+
+  /* ── zones & cards ──────────────────── */
+  .zone{margin-top:26px}
+  .zone-label{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .zone-label h2{font-family:var(--serif);font-size:16px;font-weight:600}
+  .zone-label span{font-size:12px;color:var(--ink-3)}
+  .cards{display:grid;gap:14px}
+  .cards.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .cards.three{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .cards.four{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .card{
+    background:var(--surface);border:1px solid var(--hairline);border-radius:12px;
+    padding:16px 18px;min-width:0;
+  }
+  .card-head{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+  .card-head h3{font-family:var(--serif);font-size:14.5px;font-weight:600}
+  .n-chip{font-size:10.5px;color:var(--ink-3);border:1px solid var(--hairline);
+          border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .tbl-btn{margin-left:auto;font:inherit;font-size:11px;color:var(--ink-2);
+           background:none;border:1px solid var(--hairline);border-radius:6px;
+           padding:2px 9px;cursor:pointer}
+  .tbl-btn:hover{background:var(--page)}
+  .tbl-btn:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+  .card-sub{font-size:12px;color:var(--ink-3);margin-bottom:10px}
+
+  /* ── verdict zone ───────────────────── */
+  .verdict{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+  .stamp-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 10px}
+  .stamp{
+    font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:.22em;
+    color:var(--coral);border:3px solid var(--coral);border-radius:8px;
+    padding:10px 18px 10px 22px;transform:rotate(-4deg);
+    box-shadow:0 1px 0 rgba(31,29,24,.06);
+    position:relative;user-select:none;
+  }
+  .stamp::after{ /* 印泥暈染感：內圈細線 */
+    content:"";position:absolute;inset:3px;border:1px solid rgba(193,95,60,.45);border-radius:5px;
+  }
+  .stamp-note{font-size:11px;color:var(--ink-3);text-align:center;max-width:170px}
+  .gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .gate{border:1px solid var(--hairline);border-radius:10px;padding:12px 14px;background:var(--page)}
+  .gate .g-label{font-size:12px;color:var(--ink-2);display:flex;gap:6px;align-items:center}
+  .gate .g-val{font-size:26px;font-weight:650;margin:2px 0 1px}
+  .gate .g-val small{font-size:13px;color:var(--ink-3);font-weight:400;margin-left:2px}
+  .gate .g-ref{font-size:11.5px;color:var(--ink-3)}
+  .ok{color:var(--good)} .warn-t{color:var(--warn)} .serious-t{color:var(--serious)}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;
+         border-radius:999px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+  .bullet{height:8px;border-radius:4px;background:var(--grid);position:relative;margin-top:8px;overflow:visible}
+  .bullet .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--ink-2)}
+  .bullet .tick{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-3)}
+  .bullet .tick.pass{background:var(--coral)}
+  .bullet-lg{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-3);margin-top:5px}
+
+  /* ── charts ─────────────────────────── */
+  .plot{position:relative}
+  .plot svg{display:block;width:100%;height:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;color:var(--ink-2);margin-top:8px}
+  .legend .it{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .sw.line{height:3px;border-radius:2px;width:14px}
+  .tooltip{
+    position:absolute;pointer-events:none;background:var(--ink);color:#fdfcf9;
+    font-size:11.5px;line-height:1.5;border-radius:7px;padding:7px 10px;z-index:9;
+    opacity:0;transition:opacity .12s;white-space:nowrap;box-shadow:0 3px 12px rgba(31,29,24,.25);
+  }
+  .tooltip b{font-weight:650}
+  .tooltip .tt-sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+  @media (prefers-reduced-motion: reduce){ .tooltip{transition:none} }
+
+  /* table twin */
+  .twin{display:none;overflow-x:auto}
+  .twin table{border-collapse:collapse;width:100%;font-size:12px}
+  .twin th,.twin td{border-bottom:1px solid var(--grid);padding:5px 10px 5px 0;text-align:right;
+                    font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .twin th{color:var(--ink-3);font-weight:500;font-size:11px}
+  .twin th:first-child,.twin td:first-child{text-align:left;color:var(--ink)}
+  .card.show-table .twin{display:block}
+  .card.show-table .plot,.card.show-table .legend{display:none}
+
+  /* scaffold rows */
+  .scaf{display:grid;gap:10px;margin-top:6px}
+  .scaf-row{display:grid;grid-template-columns:120px 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+  .lay{display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+  .track{display:flex;gap:6px;align-items:center}
+  .step{width:34px;height:8px;border-radius:4px;background:var(--grid)}
+  .step.on{background:var(--ink-2)}
+  .scaf-cur{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+
+  /* stat tiles */
+  .tile .t-label{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tile .t-val{font-size:30px;font-weight:650;margin:4px 0 2px}
+  .tile .t-val small{font-size:14px;font-weight:400;color:var(--ink-3);margin-left:2px}
+  .tile .t-sub{font-size:11.5px;color:var(--ink-3)}
+
+  footer{margin-top:34px;font-size:11.5px;color:var(--ink-3);display:flex;gap:14px;flex-wrap:wrap}
+  footer .rule{flex:1;border-top:1px solid var(--hairline);transform:translateY(.7em)}
+
+  @media (max-width:640px){
+    .verdict{grid-template-columns:1fr}
+    .stamp-box{flex-direction:row;justify-content:flex-start}
+    .meta{margin-left:0;text-align:left}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Target-Learn ・ 觀測層 mock</div>
+      <h1>弱點稅儀表板</h1>
+    </div>
+    <span class="ns">命名空間 <b>claude-architect-foundations × 英文載體</b></span>
+    <div class="meta">已完成 <b>圈 12</b> ・ 正式回測 <b>R3</b>（2026-07-08）<br>鷹架整體：等級 2 ・ 假資料示意</div>
+  </header>
+
+  <!-- ① 判定 -->
+  <section class="zone" aria-label="判定">
+    <div class="zone-label"><h2>判定</h2><span>出口條件（FRAMEWORK §12）——打開頁面要回答的第一個問題</span></div>
+    <div class="card verdict">
+      <div class="stamp-box">
+        <div class="stamp">可應考</div>
+        <div class="stamp-note">僅條件一成立 → 依 §12 預設建議：<b>去考</b>；弱點資產留給下一張證照</div>
+      </div>
+      <div class="gates">
+        <div class="gate">
+          <div class="g-label">條件一・應考門檻 <span class="badge ok">✓ 達成</span></div>
+          <div class="g-val">78.0<small>分（裸答段）</small></div>
+          <div class="g-ref">及格線 70 ＋ 邊際 5 ＝ 門檻 75</div>
+          <div class="bullet" aria-hidden="true">
+            <div class="fill" style="width:78%"></div>
+            <div class="tick" style="left:70%" title="及格線 70"></div>
+            <div class="tick pass" style="left:75%" title="門檻 75"></div>
+          </div>
+          <div class="bullet-lg"><span>0</span><span>及格 70｜門檻 75</span><span>100</span></div>
+        </div>
+        <div class="gate">
+          <div class="g-label">條件二・內化畢業 <span class="badge warn-t">未達</span></div>
+          <div class="g-val">4.2<small>pp 弱點稅</small></div>
+          <div class="g-ref">畢業判準：連續兩次 ≤ 誤差範圍 ±2.5pp</div>
+          <div class="bullet" aria-hidden="true">
+            <div class="fill" style="width:21%;background:var(--coral)"></div>
+            <div class="tick pass" style="left:12.5%" title="±2.5pp"></div>
+          </div>
+          <div class="bullet-lg"><span>0</span><span>誤差範圍 2.5</span><span>20pp</span></div>
+        </div>
+        <div class="gate">
+          <div class="g-label">知識底盤（弱點稅可信度前提）<span class="badge ok">✓ 可採信</span></div>
+          <div class="g-val">9<small>% 知識錯誤率</small></div>
+          <div class="g-ref">門檻 ≤ 20%（§2：超標則弱點稅暫停採信）</div>
+          <div class="bullet" aria-hidden="true">
+            <div class="fill" style="width:9%"></div>
+            <div class="tick pass" style="left:20%" title="門檻 20%"></div>
+          </div>
+          <div class="bullet-lg"><span>0</span><span>門檻 20%</span><span>100%</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 雙北極星 -->
+  <section class="zone" aria-label="雙北極星">
+    <div class="zone-label"><h2>雙北極星</h2><span>弱點稅收斂到 0（§3）・內化成績增長到 1（§8）</span></div>
+    <div class="cards two">
+      <div class="card" id="card-tax">
+        <div class="card-head"><h3>弱點稅曲線</h3><span class="n-chip">每點 n=40</span>
+          <button class="tbl-btn" data-target="card-tax">表格</button></div>
+        <div class="card-sub">正式回測（雙讀協議）：補償分 − 原始分。誤差帶 ±2.5pp（統計紀律實例參數）。</div>
+        <div class="plot" id="tax-plot"></div>
+        <div class="legend">
+          <span class="it"><span class="sw line" style="background:var(--coral)"></span>弱點稅（pp）</span>
+          <span class="it"><span class="sw" style="background:rgba(193,95,60,.15)"></span>±2.5pp 誤差帶</span>
+        </div>
+        <div class="twin"><table>
+          <thead><tr><th>回測</th><th>圈</th><th>原始分</th><th>補償分</th><th>弱點稅 pp</th><th>n</th></tr></thead>
+          <tbody>
+            <tr><td>R0（基線）</td><td>0</td><td>57.5</td><td>75.8</td><td>18.3</td><td>40</td></tr>
+            <tr><td>R1</td><td>4</td><td>66.0</td><td>78.1</td><td>12.1</td><td>40</td></tr>
+            <tr><td>R2</td><td>8</td><td>72.5</td><td>79.3</td><td>6.8</td><td>40</td></tr>
+            <tr><td>R3</td><td>12</td><td>78.0</td><td>82.2</td><td>4.2</td><td>40</td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="card" id="card-int">
+        <div class="card-head"><h3>內化堆疊</h3><span class="n-chip">封閉集合 61 元素</span>
+          <button class="tbl-btn" data-target="card-int">表格</button></div>
+        <div class="card-sub">內化成績 34/61 ＝ <b>55.7%</b>。分母隨窮舉成長、狀態可回退（圈 9 曾回退 2 元素）——下降是資訊，不是壞掉。</div>
+        <div class="plot" id="int-plot"></div>
+        <div class="legend">
+          <span class="it"><span class="sw" style="background:var(--s1)"></span>未觸及</span>
+          <span class="it"><span class="sw" style="background:var(--s2)"></span>訓練中</span>
+          <span class="it"><span class="sw" style="background:var(--s3)"></span>短期通過</span>
+          <span class="it"><span class="sw" style="background:var(--s4)"></span>已內化</span>
+        </div>
+        <div class="twin"><table>
+          <thead><tr><th>圈</th><th>已內化</th><th>短期通過</th><th>訓練中</th><th>未觸及</th><th>合計</th></tr></thead>
+          <tbody id="int-table"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 診斷 -->
+  <section class="zone" aria-label="診斷">
+    <div class="zone-label"><h2>診斷</h2><span>下一圈練什麼——錯誤庫說了算（§6）</span></div>
+    <div class="cards three">
+      <div class="card" id="card-burn">
+        <div class="card-head"><h3>分層錯誤庫（未燃盡）</h3><span class="n-chip">主因計</span>
+          <button class="tbl-btn" data-target="card-burn">表格</button></div>
+        <div class="card-sub">漏分已遷移到 L3／L4——下一圈建議主打 <b>L3 選項辨析</b>。</div>
+        <div class="plot" id="burn-plot"></div>
+        <div class="twin"><table>
+          <thead><tr><th>層級</th><th>未燃盡條目</th></tr></thead>
+          <tbody>
+            <tr><td>L1 術語</td><td>3</td></tr><tr><td>L2 句式</td><td>1</td></tr>
+            <tr><td>L3 選項辨析</td><td>9</td></tr><tr><td>L4 速度整合</td><td>7</td></tr>
+          </tbody></table></div>
+      </div>
+      <div class="card" id="card-delta">
+        <div class="card-head"><h3>圈級 Δ 序列</h3><span class="n-chip">練前−練後錯誤率</span>
+          <button class="tbl-btn" data-target="card-delta">表格</button></div>
+        <div class="card-sub">顏色＝該圈靶向層級。圈 7–8 連續 Δ≈0 觸發<b class="serious-t">練法止損</b>，換法後圈 9 回升。</div>
+        <div class="plot" id="delta-plot"></div>
+        <div class="legend">
+          <span class="it"><span class="sw" style="background:var(--l1)"></span>L1 術語</span>
+          <span class="it"><span class="sw" style="background:var(--l2)"></span>L2 句式</span>
+          <span class="it"><span class="sw" style="background:var(--l3)"></span>L3 選項辨析</span>
+          <span class="it"><span class="sw" style="background:var(--l4)"></span>L4 速度整合</span>
+        </div>
+        <div class="twin"><table>
+          <thead><tr><th>圈</th><th>靶向層級</th><th>Δ（pp）</th><th>備註</th></tr></thead>
+          <tbody id="delta-table"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>鷹架等級</h3><span class="n-chip">3 全補償 → 1 裸考</span></div>
+        <div class="card-sub">降級用數據說話（§7），不用日曆說話。</div>
+        <div class="scaf">
+          <div class="scaf-row"><span class="lay"><span class="sw" style="background:var(--l1)"></span>L1 術語</span>
+            <span class="track"><span class="step on"></span><span class="step on"></span><span class="step on"></span></span>
+            <span class="scaf-cur">等級 1・裸考</span></div>
+          <div class="scaf-row"><span class="lay"><span class="sw" style="background:var(--l2)"></span>L2 句式</span>
+            <span class="track"><span class="step on"></span><span class="step on"></span><span class="step on"></span></span>
+            <span class="scaf-cur">等級 1・裸考</span></div>
+          <div class="scaf-row"><span class="lay"><span class="sw" style="background:var(--l3)"></span>L3 選項辨析</span>
+            <span class="track"><span class="step on"></span><span class="step on"></span><span class="step"></span></span>
+            <span class="scaf-cur">等級 2・局部補償</span></div>
+          <div class="scaf-row"><span class="lay"><span class="sw" style="background:var(--l4)"></span>L4 速度整合</span>
+            <span class="track"><span class="step on"></span><span class="step on"></span><span class="step"></span></span>
+            <span class="scaf-cur">等級 2・局部補償</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 效度 -->
+  <section class="zone" aria-label="效度">
+    <div class="zone-label"><h2>效度</h2><span>這些數字可不可信——框架知道自己何時會說謊（§2・§6）</span></div>
+    <div class="cards four">
+      <div class="card tile">
+        <div class="t-label">回測池餘量 <span class="badge warn-t">⚠ 耗竭預警</span></div>
+        <div class="t-val">68<small>題未污染</small></div>
+        <div class="t-sub">每次回測消耗 40 → 僅餘 <b>1 次</b>。排 R4 前先跑匯入／生題管線。</div>
+      </div>
+      <div class="card tile">
+        <div class="t-label">補償器失真率 <span class="badge ok">✓ 健康</span></div>
+        <div class="t-val">1.8<small>%</small></div>
+        <div class="t-sub">「A 對、B 改錯」佔比；校準門檻 5%。3 題已送檢。</div>
+      </div>
+      <div class="card tile">
+        <div class="t-label">練習池存量</div>
+        <div class="t-val">214<small>題</small></div>
+        <div class="t-sub">生成題 182・unverified 匯入 32。靶向補給：L3 近義干擾項批次生成中。</div>
+      </div>
+      <div class="card tile">
+        <div class="t-label">統計紀律參數</div>
+        <div class="t-val">n≥40<small>／回測</small></div>
+        <div class="t-sub">誤差範圍 ±2.5pp・Δ≈0 判準 &lt;2pp・知識底盤門檻 20%（實例化必填，§8）。</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Target-Learn 觀測層 mock v0 ・ 全部為假資料</span><span class="rule"></span>
+    <span>唯讀：本頁只消費狀態資產，永不回寫引擎（§4 依賴方向鐵律）</span>
+  </footer>
+</div>
+
+<div class="tooltip" id="tt" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  const C = getComputedStyle(document.documentElement);
+  const v = n => C.getPropertyValue(n).trim();
+  const COL = {coral:v('--coral'),grid:v('--grid'),base:v('--baseline'),ink3:v('--ink-3'),ink2:v('--ink-2'),
+               surf:v('--surface'),L:[v('--l1'),v('--l2'),v('--l3'),v('--l4')],
+               S:[v('--s4'),v('--s3'),v('--s2'),v('--s1')]};
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const tt = document.getElementById('tt');
+  function showTT(html,x,y){tt.innerHTML=html;tt.style.opacity=1;
+    const r=tt.getBoundingClientRect(),pad=12;
+    let left=x+pad, top=y-r.height-pad;
+    if(left+r.width>innerWidth-8) left=x-r.width-pad;
+    if(top<8) top=y+pad;
+    tt.style.left=(left+scrollX)+'px'; tt.style.top=(top+scrollY)+'px';}
+  function hideTT(){tt.style.opacity=0;}
+
+  /* ── 資料（假資料，故事連貫）────────── */
+  const tax = [
+    {r:'R0',loop:0,raw:57.5,comp:75.8,tax:18.3},
+    {r:'R1',loop:4,raw:66.0,comp:78.1,tax:12.1},
+    {r:'R2',loop:8,raw:72.5,comp:79.3,tax:6.8},
+    {r:'R3',loop:12,raw:78.0,comp:82.2,tax:4.2}];
+  const band = 2.5;
+  const intS = { // 圈0–12：[已內化, 短期通過, 訓練中, 未觸及]
+    loops:[0,1,2,3,4,5,6,7,8,9,10,11,12],
+    rows:[[0,0,8,34],[0,3,12,29],[2,5,14,25],[5,6,16,22],[8,8,17,19],[12,9,16,16],
+          [16,8,15,16],[19,9,14,14],[23,7,15,13],[21,10,15,13],[26,9,14,11],[30,8,13,10],[34,9,12,6]],
+    names:['已內化','短期通過','訓練中','未觸及']};
+  const burn = [{n:'L1 術語',v:3},{n:'L2 句式',v:1},{n:'L3 選項辨析',v:9},{n:'L4 速度整合',v:7}];
+  const delta = [
+    {loop:1,layer:0,d:14},{loop:2,layer:0,d:9},{loop:3,layer:1,d:12},{loop:4,layer:1,d:8},
+    {loop:5,layer:2,d:6},{loop:6,layer:0,d:5},{loop:7,layer:2,d:1,flag:1},{loop:8,layer:2,d:0,flag:1},
+    {loop:9,layer:2,d:7,note:'換練法'},{loop:10,layer:3,d:5},{loop:11,layer:3,d:4},{loop:12,layer:3,d:6}];
+  const layName = ['L1 術語','L2 句式','L3 選項辨析','L4 速度整合'];
+
+  /* ── 弱點稅曲線 ─────────────────────── */
+  (function(){
+    const W=460,H=250,m={t:16,r:56,b:34,l:38},pw=W-m.l-m.r,ph=H-m.t-m.b;
+    const ymax=20, X=i=>m.l+pw*i/(tax.length-1), Y=val=>m.t+ph*(1-val/ymax);
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'弱點稅曲線：R0 18.3pp 收斂到 R3 4.2pp'});
+    for(let g=0;g<=4;g++){const y=m.t+ph*g/4;
+      svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:COL.grid,'stroke-width':1}));
+      const t=el('text',{x:m.l-7,y:y+3.5,'text-anchor':'end','font-size':10,fill:COL.ink3});
+      t.textContent=Math.round(ymax*(1-g/4)); svg.appendChild(t);}
+    svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:m.t+ph,y2:m.t+ph,stroke:COL.base,'stroke-width':1}));
+    // 誤差帶
+    let up='',dn='';
+    tax.forEach((d,i)=>{up+=(i?'L':'M')+X(i)+' '+Y(Math.min(d.tax+band,ymax))+' ';});
+    for(let i=tax.length-1;i>=0;i--){dn+='L'+X(i)+' '+Y(Math.max(d0(i),0))+' ';}
+    function d0(i){return Math.max(tax[i].tax-band,0);}
+    svg.appendChild(el('path',{d:up+dn+'Z',fill:'rgba(193,95,60,.13)'}));
+    // 主線與點
+    let ln='';tax.forEach((d,i)=>{ln+=(i?'L':'M')+X(i)+' '+Y(d.tax)+' ';});
+    svg.appendChild(el('path',{d:ln,fill:'none',stroke:COL.coral,'stroke-width':2,'stroke-linecap':'round'}));
+    tax.forEach((d,i)=>{
+      svg.appendChild(el('circle',{cx:X(i),cy:Y(d.tax),r:4.5,fill:COL.coral,stroke:COL.surf,'stroke-width':2}));
+      const t=el('text',{x:X(i),y:m.t+ph+16,'text-anchor':'middle','font-size':10.5,fill:COL.ink3});
+      t.textContent=d.r+'・圈'+d.loop; svg.appendChild(t);
+      const hit=el('rect',{x:X(i)-pw/(tax.length-1)/2,y:m.t,width:pw/(tax.length-1),height:ph,fill:'transparent',tabindex:0,
+        role:'img','aria-label':`${d.r}：弱點稅 ${d.tax}pp，原始 ${d.raw}，補償 ${d.comp}，n=40`});
+      const html=`<b>${d.r}（圈 ${d.loop}）</b><br>弱點稅 <b>${d.tax}pp</b> ±${band}<br>原始 ${d.raw}・補償 ${d.comp}<br>n=40`;
+      hit.addEventListener('mousemove',e=>showTT(html,e.clientX,e.clientY));
+      hit.addEventListener('mouseleave',hideTT);
+      hit.addEventListener('focus',()=>{const r=hit.getBoundingClientRect();showTT(html,r.left+r.width/2,r.top+20);});
+      hit.addEventListener('blur',hideTT);
+      svg.appendChild(hit);});
+    // 端點直接標籤 + 目標線
+    const lb=el('text',{x:X(3)+10,y:Y(4.2)+4,'font-size':11.5,'font-weight':650,fill:COL.coral});
+    lb.textContent='4.2pp'; svg.appendChild(lb);
+    const gl=el('text',{x:W-m.r+8,y:Y(0)+3,'font-size':10,fill:COL.ink3}); gl.textContent='目標 0';
+    svg.appendChild(gl);
+    document.getElementById('tax-plot').appendChild(svg);
+  })();
+
+  /* ── 內化堆疊面積 ───────────────────── */
+  (function(){
+    const W=460,H=250,m={t:14,r:64,b:30,l:34},pw=W-m.l-m.r,ph=H-m.t-m.b;
+    const ymax=70, X=i=>m.l+pw*i/12, Y=val=>m.t+ph*(1-val/ymax);
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'內化狀態堆疊面積圖，圈0到圈12'});
+    [0,20,40,60].forEach(val=>{const y=Y(val);
+      svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:COL.grid,'stroke-width':1}));
+      const t=el('text',{x:m.l-7,y:y+3.5,'text-anchor':'end','font-size':10,fill:COL.ink3});
+      t.textContent=val;svg.appendChild(t);});
+    // 堆疊：底=已內化(最深) → 頂=未觸及(最淺)，各層之間 2px surface 縫
+    const cum = intS.rows.map(r=>{let s=0;return r.map(x=>s+=x);});
+    for(let s=3;s>=0;s--){
+      let d='';
+      intS.loops.forEach((_,i)=>{d+=(i?'L':'M')+X(i)+' '+Y(cum[i][s])+' ';});
+      for(let i=12;i>=0;i--){d+='L'+X(i)+' '+Y(s?cum[i][s-1]:0)+' ';}
+      svg.appendChild(el('path',{d:d+'Z',fill:COL.S[s],stroke:COL.surf,'stroke-width':2,'stroke-linejoin':'round'}));
+    }
+    svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:m.t+ph,y2:m.t+ph,stroke:COL.base,'stroke-width':1}));
+    [0,4,8,12].forEach(i=>{const t=el('text',{x:X(i),y:m.t+ph+15,'text-anchor':'middle','font-size':10.5,fill:COL.ink3});
+      t.textContent='圈'+i;svg.appendChild(t);});
+    // 右端直接標籤：已內化 34 / 合計 61
+    const e1=el('text',{x:X(12)+8,y:Y(17)+4,'font-size':11,'font-weight':650,fill:COL.S[0]});
+    e1.textContent='已內化 34';svg.appendChild(e1);
+    const e2=el('text',{x:X(12)+8,y:Y(61)+4,'font-size':10.5,fill:COL.ink3});
+    e2.textContent='合計 61';svg.appendChild(e2);
+    // hover：垂直 crosshair
+    const cross=el('line',{y1:m.t,y2:m.t+ph,stroke:COL.ink3,'stroke-width':1,opacity:0});
+    svg.appendChild(cross);
+    const hit=el('rect',{x:m.l,y:m.t,width:pw,height:ph,fill:'transparent'});
+    hit.addEventListener('mousemove',e=>{
+      const bb=svg.getBoundingClientRect(),sx=(e.clientX-bb.left)*(W/bb.width);
+      const i=Math.max(0,Math.min(12,Math.round((sx-m.l)/pw*12)));
+      cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',.5);
+      const r=intS.rows[i],tot=r[0]+r[1]+r[2]+r[3];
+      showTT(`<b>圈 ${i}</b>（合計 ${tot}）<br>`+intS.names.map((n,s)=>
+        `<span class="tt-sw" style="background:${COL.S[s]}"></span>${n} <b>${r[s]}</b>`).join('<br>'),e.clientX,e.clientY);});
+    hit.addEventListener('mouseleave',()=>{cross.setAttribute('opacity',0);hideTT();});
+    svg.appendChild(hit);
+    document.getElementById('int-plot').appendChild(svg);
+    // 表格雙生
+    document.getElementById('int-table').innerHTML = intS.loops.map((l,i)=>{
+      const r=intS.rows[i];return `<tr><td>圈 ${l}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[0]+r[1]+r[2]+r[3]}</td></tr>`;}).join('');
+  })();
+
+  /* ── 分層錯誤燃盡（橫向長條）────────── */
+  (function(){
+    const W=380,H=170,m={t:8,r:44,b:8,l:110},pw=W-m.l-m.r,rh=26,gap=12;
+    const vmax=10;
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'各層未燃盡錯誤數'});
+    burn.forEach((b,i)=>{
+      const y=m.t+i*(rh+gap), w=Math.max(pw*b.v/vmax,2);
+      const t=el('text',{x:m.l-10,y:y+rh/2+4,'text-anchor':'end','font-size':12,fill:COL.ink2});
+      t.textContent=b.n;svg.appendChild(t);
+      svg.appendChild(el('rect',{x:m.l,y:y+ (rh-16)/2,width:w,height:16,fill:COL.L[i],rx:4,ry:4}));
+      const val=el('text',{x:m.l+w+8,y:y+rh/2+4,'font-size':12,'font-weight':650,fill:COL.ink2});
+      val.textContent=b.v;svg.appendChild(val);
+      const hit=el('rect',{x:0,y:y-gap/2,width:W,height:rh+gap,fill:'transparent',tabindex:0,
+        'aria-label':`${b.n}：未燃盡 ${b.v} 條`});
+      const html=`<span class="tt-sw" style="background:${COL.L[i]}"></span><b>${b.n}</b>：未燃盡 <b>${b.v}</b> 條`;
+      hit.addEventListener('mousemove',e=>showTT(html,e.clientX,e.clientY));
+      hit.addEventListener('mouseleave',hideTT);
+      hit.addEventListener('focus',()=>{const r=hit.getBoundingClientRect();showTT(html,r.left+140,r.top+16);});
+      hit.addEventListener('blur',hideTT);
+      svg.appendChild(hit);});
+    svg.appendChild(el('line',{x1:m.l,x2:m.l,y1:m.t-2,y2:m.t+4*(rh+gap)-gap+2,stroke:COL.base,'stroke-width':1}));
+    document.getElementById('burn-plot').appendChild(svg);
+  })();
+
+  /* ── 圈級 Δ 序列（直條，顏色=靶向層級）─ */
+  (function(){
+    const W=380,H=210,m={t:26,r:8,b:26,l:30},pw=W-m.l-m.r,ph=H-m.t-m.b;
+    const ymax=16,n=delta.length,bw=Math.floor(pw/n)-2;
+    const X=i=>m.l+pw*i/n+1, Y=val=>m.t+ph*(1-val/ymax);
+    const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'各圈練前練後錯誤率差 Δ'});
+    for(let g=0;g<=4;g++){const val=ymax*g/4,y=Y(val);
+      svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:COL.grid,'stroke-width':1}));
+      const t=el('text',{x:m.l-6,y:y+3.5,'text-anchor':'end','font-size':10,fill:COL.ink3});
+      t.textContent=Math.round(val);svg.appendChild(t);}
+    delta.forEach((d,i)=>{
+      const h=ph*d.d/ymax,x=X(i);
+      if(d.d>0) svg.appendChild(el('rect',{x,y:Y(d.d),width:bw,height:h,fill:COL.L[d.layer],rx:3,ry:3}));
+      else svg.appendChild(el('rect',{x,y:Y(0)-2,width:bw,height:2,fill:COL.L[d.layer]}));
+      if(d.flag){const f=el('text',{x:x+bw/2,y:Y(d.d)-7,'text-anchor':'middle','font-size':11,fill:v('--serious')});
+        f.textContent='⚠';svg.appendChild(f);}
+      if(i%2===0){const t=el('text',{x:x+bw/2,y:m.t+ph+15,'text-anchor':'middle','font-size':9.5,fill:COL.ink3});
+        t.textContent=d.loop;svg.appendChild(t);}
+      const hit=el('rect',{x:x-1,y:m.t,width:bw+2,height:ph,fill:'transparent',tabindex:0,
+        'aria-label':`圈 ${d.loop}：靶向 ${layName[d.layer]}，Δ ${d.d}pp${d.flag?'，止損旗標':''}${d.note?'，'+d.note:''}`});
+      const html=`<b>圈 ${d.loop}</b>・<span class="tt-sw" style="background:${COL.L[d.layer]}"></span>${layName[d.layer]}<br>Δ <b>${d.d}pp</b>${d.flag?'　<b>⚠ 止損計數</b>':''}${d.note?'<br>'+d.note+'（§8 練法止損）':''}`;
+      hit.addEventListener('mousemove',e=>showTT(html,e.clientX,e.clientY));
+      hit.addEventListener('mouseleave',hideTT);
+      hit.addEventListener('focus',()=>{const r=hit.getBoundingClientRect();showTT(html,r.left,r.top+30);});
+      hit.addEventListener('blur',hideTT);
+      svg.appendChild(hit);});
+    svg.appendChild(el('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:COL.base,'stroke-width':1}));
+    // 止損括註（圈7–8）
+    const bx1=X(6),bx2=X(7)+bw;
+    svg.appendChild(el('path',{d:`M${bx1} 14 L${bx1} 9 L${bx2} 9 L${bx2} 14`,fill:'none',stroke:v('--serious'),'stroke-width':1}));
+    const note=el('text',{x:(bx1+bx2)/2,y:7,'text-anchor':'middle','font-size':9.5,fill:v('--serious')});
+    note.textContent='連續兩圈 Δ≈0 → 止損';svg.appendChild(note);
+    const xl=el('text',{x:m.l+pw/2,y:H-2,'text-anchor':'middle','font-size':9.5,fill:COL.ink3});
+    xl.textContent='圈';svg.appendChild(xl);
+    document.getElementById('delta-plot').appendChild(svg);
+    document.getElementById('delta-table').innerHTML=delta.map(d=>
+      `<tr><td>圈 ${d.loop}</td><td>${layName[d.layer]}</td><td>${d.d}</td><td>${d.flag?'止損計數':''}${d.note||''}</td></tr>`).join('');
+  })();
+
+  /* ── 表格切換 ───────────────────────── */
+  document.querySelectorAll('.tbl-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const card=document.getElementById(b.dataset.target);
+      const on=card.classList.toggle('show-table');
+      b.textContent=on?'圖表':'表格';});});
+})();
+</script>
+</body>
+</html>
