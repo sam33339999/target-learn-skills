@@ -140,5 +140,67 @@ class TestSample(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual([q["id"] for q in json.loads(out)], ["q-unv"])
 
+class TestStateTransitions(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ns = Path(self.tmp.name)
+        self.bank.save_pool(self.ns, [
+            make_q(id="q-a", validity_tier="verified"),
+            make_q(id="q-b", validity_tier="unverified"),
+            make_q(id="q-noev", validity_tier="unverified",
+                   source={"type": "imported", "origin": "web", "license_note": ""},
+                   evidence=""),
+        ])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _get(self, qid):
+        return {q["id"]: q for q in self.bank.load_pool(self.ns)}[qid]
+
+    def test_pollute_marks_and_records_context(self):
+        code = self.bank.main(["pollute", "--ns", str(self.ns),
+                               "--ids", "q-a,q-b", "--context", "R4"])
+        self.assertEqual(code, 0)
+        self.assertTrue(self._get("q-a")["polluted"])
+        self.assertIn("R4", self._get("q-b")["used_in"])
+
+    def test_pollute_unknown_id_fails(self):
+        code = self.bank.main(["pollute", "--ns", str(self.ns),
+                               "--ids", "q-zzz", "--context", "R4"])
+        self.assertEqual(code, 1)
+
+    def test_flag_demotes_and_notes(self):
+        self.bank.main(["flag", "--ns", str(self.ns), "--id", "q-a",
+                        "--note", "答案存疑，送仲裁"])
+        q = self._get("q-a")
+        self.assertEqual(q["validity_tier"], "unverified")
+        self.assertEqual(q["flags"][0]["note"], "答案存疑，送仲裁")
+
+    def test_promote_requires_evidence(self):
+        self.assertEqual(self.bank.main(
+            ["promote", "--ns", str(self.ns), "--id", "q-noev", "--by", "盲解"]), 1)
+        code = self.bank.main(
+            ["promote", "--ns", str(self.ns), "--id", "q-b", "--by", "盲解＋引文檢查"])
+        self.assertEqual(code, 0)
+        q = self._get("q-b")
+        self.assertEqual(q["validity_tier"], "verified")
+        self.assertEqual(q["verification"]["by"], "盲解＋引文檢查")
+
+    def test_set_comp_requires_calibration_pass(self):
+        good = {"stem": "翻譯後題幹", "calibration":
+                {"leak_check": "pass", "equivalence_check": "pass"}}
+        bad = {"stem": "x", "calibration":
+               {"leak_check": "fail", "equivalence_check": "pass"}}
+        f = self.ns / "comp.json"
+        f.write_text(json.dumps(bad), encoding="utf-8")
+        self.assertEqual(self.bank.main(
+            ["set-comp", "--ns", str(self.ns), "--id", "q-a", "--file", str(f)]), 1)
+        f.write_text(json.dumps(good), encoding="utf-8")
+        self.assertEqual(self.bank.main(
+            ["set-comp", "--ns", str(self.ns), "--id", "q-a", "--file", str(f)]), 0)
+        self.assertEqual(self._get("q-a")["compensated_version"]["stem"], "翻譯後題幹")
+
 if __name__ == "__main__":
     unittest.main()

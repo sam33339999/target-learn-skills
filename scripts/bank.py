@@ -9,6 +9,7 @@ import hashlib
 import json
 import random
 import sys
+from datetime import date
 from pathlib import Path
 
 TIERS = {"official", "verified", "unverified"}
@@ -159,6 +160,66 @@ def cmd_sample(args):
     return 0
 
 
+def _mutate(ns, ids, fn):
+    """對指定 id 套用 fn；任何 id 不存在或 fn 失敗即整批不寫、exit 1。"""
+    pool = load_pool(ns)
+    index = {q["id"]: q for q in pool}
+    missing = [i for i in ids if i not in index]
+    if missing:
+        print("未知 id：" + ", ".join(missing), file=sys.stderr)
+        return 1
+    for i in ids:
+        code = fn(index[i])
+        if code:
+            return code
+    save_pool(ns, pool)
+    return 0
+
+
+def cmd_pollute(args):
+    def fn(q):
+        q["polluted"] = True
+        if args.context not in q["used_in"]:
+            q["used_in"].append(args.context)
+        return 0
+    return _mutate(args.ns, [i.strip() for i in args.ids.split(",") if i.strip()], fn)
+
+
+def cmd_flag(args):
+    def fn(q):
+        q["validity_tier"] = "unverified"
+        q.setdefault("flags", []).append(
+            {"note": args.note, "at": date.today().isoformat()})
+        return 0
+    return _mutate(args.ns, [args.id], fn)
+
+
+def cmd_promote(args):
+    def fn(q):
+        if not str(q.get("evidence", "")).strip():
+            print(f"{q['id']}: evidence 為空，不得晉升（先補 evidence）", file=sys.stderr)
+            return 1
+        q["validity_tier"] = "verified"
+        q["verification"] = {"by": args.by, "at": date.today().isoformat()}
+        return 0
+    return _mutate(args.ns, [args.id], fn)
+
+
+def cmd_set_comp(args):
+    comp = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    cal = comp.get("calibration", {})
+    if not str(comp.get("stem", "")).strip() or \
+       cal.get("leak_check") != "pass" or cal.get("equivalence_check") != "pass":
+        print("補償版需含 stem 且 leak_check/equivalence_check 皆為 pass（補償器校準）",
+              file=sys.stderr)
+        return 1
+
+    def fn(q):
+        q["compensated_version"] = comp
+        return 0
+    return _mutate(args.ns, [args.id], fn)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="bank.py", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -179,6 +240,30 @@ def build_parser():
     s.add_argument("--layer")
     s.add_argument("--seed", type=int)
     s.set_defaults(fn=cmd_sample)
+
+    po = sub.add_parser("pollute", help="污染標記（揭示過補償版即退出回測池）")
+    po.add_argument("--ns", required=True)
+    po.add_argument("--ids", required=True)
+    po.add_argument("--context", required=True)
+    po.set_defaults(fn=cmd_pollute)
+
+    fl = sub.add_parser("flag", help="瑕疵回收：降級 unverified 並記錄送仲裁原因")
+    fl.add_argument("--ns", required=True)
+    fl.add_argument("--id", required=True)
+    fl.add_argument("--note", required=True)
+    fl.set_defaults(fn=cmd_flag)
+
+    pr = sub.add_parser("promote", help="晉升 verified（需 evidence）")
+    pr.add_argument("--ns", required=True)
+    pr.add_argument("--id", required=True)
+    pr.add_argument("--by", required=True)
+    pr.set_defaults(fn=cmd_promote)
+
+    sc = sub.add_parser("set-comp", help="寫入補償版（校準雙 pass 才收）")
+    sc.add_argument("--ns", required=True)
+    sc.add_argument("--id", required=True)
+    sc.add_argument("--file", required=True)
+    sc.set_defaults(fn=cmd_set_comp)
     return p
 
 
