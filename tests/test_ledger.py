@@ -66,5 +66,74 @@ class TestLog(LedgerCase):
         with self.assertRaises(SystemExit):  # argparse choices error
             self._log("banana", {"loop": 1})
 
+class TestClosedSet(LedgerCase):
+    def _cs(self, action, *extra):
+        return self.mod.main(["closed-set", "--ns", str(self.ns), action, *extra])
+
+    def _state(self, eid):
+        return {r["id"]: r for r in self._lines("closed-set.jsonl")}[eid]["state"]
+
+    def test_add_touch_pass_promote_flow(self):
+        self.assertEqual(self._cs("add", "--id", "e1", "--layer", "L2", "--label", "EXCEPT 句式"), 0)
+        self.assertEqual(self._state("e1"), "未觸及")
+        self._cs("touch", "--id", "e1", "--loop", "1")
+        self.assertEqual(self._state("e1"), "訓練中")
+        self._cs("pass", "--id", "e1", "--loop", "2")
+        self.assertEqual(self._state("e1"), "短期通過")
+        # 間隔不足：loop 3（gap=1 < 2）不得晉升
+        self.assertEqual(self._cs("pass", "--id", "e1", "--loop", "3"), 1)
+        self.assertEqual(self._state("e1"), "短期通過")
+        # 間隔足夠：loop 4 晉升已內化
+        self.assertEqual(self._cs("pass", "--id", "e1", "--loop", "4"), 0)
+        self.assertEqual(self._state("e1"), "已內化")
+
+    def test_fail_regresses_any_state(self):
+        self._cs("add", "--id", "e2", "--layer", "L1", "--label", "provisioning")
+        self._cs("pass", "--id", "e2", "--loop", "1")
+        self._cs("pass", "--id", "e2", "--loop", "3")
+        self.assertEqual(self._state("e2"), "已內化")
+        self._cs("fail", "--id", "e2", "--loop", "5")
+        self.assertEqual(self._state("e2"), "訓練中")
+
+    def test_unknown_id_fails(self):
+        self.assertEqual(self._cs("touch", "--id", "nope", "--loop", "1"), 1)
+
+class TestStatus(LedgerCase):
+    def _status(self):
+        import io, contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = self.mod.main(["status", "--ns", str(self.ns), "--json"])
+        self.assertEqual(code, 0)
+        return json.loads(buf.getvalue())
+
+    def test_aggregation(self):
+        self.mod.main(["closed-set", "--ns", str(self.ns), "add",
+                       "--id", "e1", "--layer", "L2", "--label", "x"])
+        self.mod.main(["closed-set", "--ns", str(self.ns), "add",
+                       "--id", "e2", "--layer", "L3", "--label", "y"])
+        self.mod.main(["closed-set", "--ns", str(self.ns), "pass",
+                       "--id", "e1", "--loop", "1"])
+        self._log("error", {"loop": 1, "qid": "q-1", "layer": "L3"})
+        self._log("error", {"loop": 1, "qid": "q-2", "layer": "L3"})
+        s = self._status()
+        self.assertEqual(s["closed_set"]["total"], 2)
+        self.assertEqual(s["closed_set"]["by_state"]["短期通過"], 1)
+        self.assertEqual(s["open_errors_by_layer"]["L3"], 2)
+        self.assertIsNone(s["last_tax"])
+        self.assertNotIn("stop_loss", s)
+
+    def test_stop_loss_detection(self):
+        (self.ns / "model.json").write_text(json.dumps(
+            {"stats": {"delta_zero_pp": 2.0}}), encoding="utf-8")
+        for loop, delta_pre, delta_post in [(5, 30, 29), (6, 29, 28.5)]:
+            self._log("loop", {"loop": loop, "target_layer": "L3",
+                               "pre_error_rate": delta_pre,
+                               "post_error_rate": delta_post,
+                               "n_pre": 10, "n_post": 10})
+        s = self._status()
+        self.assertEqual(s["stop_loss"]["layer"], "L3")
+        self.assertEqual(s["last_loop"], 6)
+
 if __name__ == "__main__":
     unittest.main()
