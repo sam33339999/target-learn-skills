@@ -104,6 +104,13 @@ class TestAdd(unittest.TestCase):
         self.assertEqual(self._add([make_q(validity_tier="gold")]), 1)
         self.assertEqual(len(self.bank.load_pool(self.ns)), 0)
 
+    def test_validate_cmd_accepts_missing_id_like_add(self):
+        q = make_q(); del q["id"]
+        f = self.ns / "v.json"
+        f.write_text(json.dumps([q]), encoding="utf-8")
+        code = self.bank.main(["validate", "--ns", str(self.ns), "--file", str(f)])
+        self.assertEqual(code, 0)
+
 class TestSample(unittest.TestCase):
     def setUp(self):
         self.bank = load_bank()

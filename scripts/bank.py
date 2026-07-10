@@ -91,7 +91,7 @@ def cmd_validate(args):
     qs = _read_questions_file(args.file)
     bad = 0
     for i, q in enumerate(qs):
-        errs = validate_question(q)
+        errs = validate_question(_assign_id(dict(q)))  # 預檢與 add 同步：缺 id 視為將自動指派
         if errs:
             bad += 1
             print(f"[{i}] {q.get('id', '(no id)')}: " + "; ".join(errs))
