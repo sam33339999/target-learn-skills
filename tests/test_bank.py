@@ -202,5 +202,33 @@ class TestStateTransitions(unittest.TestCase):
             ["set-comp", "--ns", str(self.ns), "--id", "q-a", "--file", str(f)]), 0)
         self.assertEqual(self._get("q-a")["compensated_version"]["stem"], "翻譯後題幹")
 
+class TestStats(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ns = Path(self.tmp.name)
+        qs = [make_q(id=f"q-v{i}", validity_tier="verified") for i in range(5)]
+        qs += [make_q(id="q-pol", validity_tier="verified", polluted=True),
+               make_q(id="q-unv", validity_tier="unverified", layer_tags=["L3"])]
+        self.bank.save_pool(self.ns, qs)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_stats_json(self):
+        import io, contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = self.bank.main(["stats", "--ns", str(self.ns),
+                                   "--per-retest", "4", "--json"])
+        self.assertEqual(code, 0)
+        s = json.loads(buf.getvalue())
+        self.assertEqual(s["total"], 7)
+        self.assertEqual(s["review_eligible"], 5)
+        self.assertEqual(s["by_tier"]["verified"], 6)
+        self.assertEqual(s["by_layer"]["L3"], 1)
+        self.assertEqual(s["remaining_retests"], 1)
+        self.assertIn("耗竭預警", s["warning"])
+
 if __name__ == "__main__":
     unittest.main()

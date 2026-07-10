@@ -9,6 +9,7 @@ import hashlib
 import json
 import random
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -220,6 +221,30 @@ def cmd_set_comp(args):
     return _mutate(args.ns, [args.id], fn)
 
 
+def cmd_stats(args):
+    pool = load_pool(args.ns)
+    eligible = sum(1 for q in pool if review_eligible(q))
+    stats = {
+        "total": len(pool),
+        "by_tier": dict(Counter(q["validity_tier"] for q in pool)),
+        "by_layer": dict(Counter(t for q in pool for t in q["layer_tags"])),
+        "polluted": sum(1 for q in pool if q["polluted"]),
+        "review_eligible": eligible,
+    }
+    if args.per_retest:
+        remaining = eligible // args.per_retest
+        stats["remaining_retests"] = remaining
+        if remaining <= 1:
+            stats["warning"] = (f"耗竭預警：回測池僅足 {remaining} 次正式回測，"
+                                f"排下一次回測前先跑匯入/生題管線")
+    if args.json:
+        print(json.dumps(stats, ensure_ascii=False, indent=1))
+    else:
+        for k, v in stats.items():
+            print(f"{k}: {v}")
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="bank.py", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -264,6 +289,12 @@ def build_parser():
     sc.add_argument("--id", required=True)
     sc.add_argument("--file", required=True)
     sc.set_defaults(fn=cmd_set_comp)
+
+    st = sub.add_parser("stats", help="池帳統計與耗竭預測")
+    st.add_argument("--ns", required=True)
+    st.add_argument("--per-retest", type=int, dest="per_retest")
+    st.add_argument("--json", action="store_true")
+    st.set_defaults(fn=cmd_stats)
     return p
 
 
