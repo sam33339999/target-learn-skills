@@ -1,11 +1,11 @@
 ---
 name: target-learn
-description: 弱點參數化培訓框架的操作入口。可用模式：setup（弱點建模嚮導：三元組、分層、統計參數→模型卡）、bank（題庫管線：匯入正規化、答案再驗證、可溯源生題、補償版校準、池帳運維）。觸發詞：考照培訓、弱點建模、題庫、匯入題目、生題、setup、bank。
+description: 弱點參數化培訓框架的操作入口。可用模式：setup（弱點建模嚮導）、bank（題庫管線：匯入、生題、補償版校準、池帳）、loop（日常迭代圈：A/B 診斷、靶向訓練、圈末結算）。觸發詞：考照培訓、弱點建模、題庫、生題、刷題、練一圈、setup、bank、loop。
 ---
 
 # target-learn
 
-依第一個參數路由：`setup`｜`bank`｜`loop`／`dashboard`（未實作，
+依第一個參數路由：`setup`｜`bank`｜`loop`｜`dashboard`（未實作，
 規格見 docs/skill-architecture.md）。新的「考試×弱點」一律先跑 setup。
 
 ## 資料位置
@@ -121,3 +121,66 @@ error_band_pp（±2.5）、delta_zero_pp（<2）、knowledge_floor_pct（20）�
 
 `stats --per-retest N`：`review_eligible` 不足一次回測時，
 以此為本次 bank 工作的最高優先目標。
+
+## loop 模式（日常迭代圈）
+
+一圈 = 診斷 → 歸因 → 靶向訓練 → 練後回測 → 圈末結算。時鐘是圈數不是日曆；
+圈速由使用者決定（10 題也是一圈）。前置：`runtime/<ns>/model.json` 必須存在
+（否則先跑 setup）。
+
+### L0 定靶
+
+`python3 scripts/ledger.py status --ns <ns> --json`：
+
+- `last_loop` 為空 → 本圈是**圈 0**（見下）。
+- 有 `stop_loss` → 先跟使用者議定該層的新練法（更新 model.json 的
+  layer.training），本圈仍打該層以驗證新練法。
+- 否則靶向 `open_errors_by_layer`＋closed-set 未內化量最高的層；
+  向使用者提案並確認本圈靶層與題量。
+
+### L1 spawn examiner
+
+用 Agent 工具 spawn `examiner`，brief 含：倉庫根、ns、圈數、用途、
+取樣規格（diagnosis 通常混層、posttest 指定靶層）、model.json 的補償器定義
+與分層定義（歸因要用）。**導演全程不執行 bank.py sample、不讀池檔**——
+這是答案隔離的邊界。
+
+### L2 A/B 逐題（診斷段）
+
+每題節奏：出 A（原文）→ 使用者作答＋信心度（高/中/低）→ 出 B（補償版）
+→ 問是否改答案 → 下一題。全部答完才把作答 JSON 交給 examiner 判定。
+**examiner 回傳判定前，導演不評論任何一題的對錯。**
+
+### L3 靶向訓練（教練段）
+
+拿 examiner 的判定與 evidence 做回饋教學，按靶層的 training 方式練：
+把錯誤中新出現的封閉集合元素記下（句式、術語、干擾模式⋯）。
+低信心答對的題也要講（僥倖風險，FRAMEWORK §6）。
+
+### L4 練後回測
+
+請 examiner 出同靶層**新題**（posttest），跑一輪 A-only（不揭示補償版，
+省題），判定後得 post_error_rate。
+
+### L5 圈末結算（每圈必留痕——未完成不得宣告圈結束）
+
+依 examiner 判定逐項落帳，全部走 CLI：
+
+1. 弱點錯 → `ledger.py log --kind error`（layer_main／layers_sub）。
+2. 知識錯 → `ledger.py log --kind gap`。
+3. comp_suspect → `bank.py flag --id <qid> --note "A對B改錯"`。
+4. 圈級對比 → `ledger.py log --kind loop`（pre/post 錯誤率與 n）。
+5. 封閉集合 → `ledger.py closed-set add/touch/pass/fail`
+   （本圈練過 touch；表現達標 pass；已內化元素答錯 fail 回退）。
+6. 污染 → 診斷段揭示過補償版的題：
+   `bank.py pollute --ids <...> --context loop-<n>`。
+7. 收尾報告：本圈 Δ、內化成績變化、下圈建議靶層；
+   若知識錯誤率 > model 門檻，提醒弱點稅暫停採信（FRAMEWORK §2）。
+
+### 圈 0（基線與假說檢定，FRAMEWORK §6）
+
+只診斷不訓練：混層取樣（量 ≥ model 的 min_retest_n 之半，題源不足時據實報告）、
+跑完整 A/B、落帳 error/gap＋`ledger.py log --kind tax`（retest=R0 基線）。
+檢定兩件事並明確報告使用者：
+- **假說**：補償後分數顯著高於原始分？不顯著＝弱點假說存疑，回 setup 修。
+- **知識底盤**：知識錯誤率 ≤ 門檻？超標＝先跑知識軌，弱點稅暫停採信。
