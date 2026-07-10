@@ -1,12 +1,12 @@
 ---
 name: target-learn
-description: 弱點參數化培訓框架的操作入口。本期僅 bank 模式（題庫管線）可用：匯入正規化、答案再驗證、可溯源生題、補償版生成與校準、池帳運維。觸發詞：題庫、匯入題目、生題、bank。
+description: 弱點參數化培訓框架的操作入口。可用模式：setup（弱點建模嚮導：三元組、分層、統計參數→模型卡）、bank（題庫管線：匯入正規化、答案再驗證、可溯源生題、補償版校準、池帳運維）。觸發詞：考照培訓、弱點建模、題庫、匯入題目、生題、setup、bank。
 ---
 
 # target-learn
 
-依第一個參數路由：`bank`（本期）｜`setup`／`loop`／`dashboard`（未實作，
-規格見 docs/skill-architecture.md）。
+依第一個參數路由：`setup`｜`bank`｜`loop`／`dashboard`（未實作，
+規格見 docs/skill-architecture.md）。新的「考試×弱點」一律先跑 setup。
 
 ## 資料位置
 
@@ -23,6 +23,47 @@ description: 弱點參數化培訓框架的操作入口。本期僅 bank 模式�
 - **乾淨上下文鐵律**：盲解、洩題檢查必須在看不到 claimed_answer／evidence 的
   fresh subagent 中執行。把題目 stem＋options 放進 subagent prompt，
   絕不附上答案欄位。
+
+## setup 模式（弱點建模嚮導）
+
+產出 `runtime/<ns>/model.json`＋`model.md`（弱點模型卡）並初始化資產檔。
+**訪談原則：一次一問、多選優先、挑戰而非照單全收**——嚮導的價值在於
+把使用者模糊的弱點感受逼成可證偽的假說。
+
+### S1 收三元組（FRAMEWORK §2 輸入契約）
+
+逐項訪談，每項確認後才進下一項：
+
+1. **目標考試**——考試名稱、題型（單選/多選/情境題）、及格線。
+2. **弱點假說**——要求一句話：「知識之外，什麼在漏我的分」。
+   若使用者講不清，用對照法逼近：「翻譯/重述後你會多對幾成？」
+3. **補償器**——一個中和弱點但不改知識要求的轉換。逐條挑戰四資格條件，
+   每條要使用者認可一句檢核說明（寫入 conditions.*.note）：
+   - 等知識性：補償前後答對所需知識相同？
+   - 可機械施加：任何一題都能穩定套用？
+   - 可分級撤除：說得出 3→2→1 三級長什麼樣？
+   - **與分層正交**：S2 建完分層後回頭檢查——補償器是否代勞了某層的訓練標的？
+     （反例：ISO 27001 的「標注條文錨點」代勞 L2 定位能力，見 FRAMEWORK 附錄 B）
+
+### S2 建弱點分層（FRAMEWORK §5）
+
+- 3–5 層，每層要寫清「漏分機制」＋「訓練方式」；最後一層必須是整合層。
+- 品質自查：機制互斥（訓練法相同就合併）、可歸因（拿到一筆錯誤能斷層）。
+- 先給使用者一版草稿（參考 FRAMEWORK 附錄 A/B 的形狀），再逐層修訂。
+- 建完回頭補 S1 的正交檢查。
+
+### S3 收統計紀律參數（不填不開跑，FRAMEWORK §8）
+
+給建議值但**逐項要使用者確認**：min_retest_n（建議 40）、
+error_band_pp（±2.5）、delta_zero_pp（<2）、knowledge_floor_pct（20）。
+
+### S4 落地
+
+1. 組 model.json（結構見 `docs/samples/model-sample.json`）。
+2. `python3 scripts/model.py check --file <model.json>` → 修到通過。
+3. `python3 scripts/model.py init --ns runtime/<ns> --file <model.json>`
+   ——建卡＋六個空資產檔；命名空間建議 `runtime/<考試簡稱>x<弱點簡稱>/`。
+4. 依 init 的出口提示走：bank 盤點題源 → 圈 0。
 
 ## bank 模式
 
@@ -56,8 +97,8 @@ description: 弱點參數化培訓框架的操作入口。本期僅 bank 模式�
 
 ### B3 補償版生成與校準
 
-1. 讀 `runtime/<ns>/model.md` 的補償器定義（setup 模式產出；
-   尚無 model.md 時請使用者口頭提供補償器）。
+1. 讀 `runtime/<ns>/model.json` 的補償器定義（setup 模式產出；
+   尚未 setup 時先跑 setup 模式）。
 2. 對目標題生成補償版 stem。
 3. 校準（FRAMEWORK §2 補償器校準）：
    - 洩題檢查：spawn「無領域知識」乾淨 subagent 只作答補償版；

@@ -8,21 +8,25 @@
 - 整體架構與後續模組：[docs/skill-architecture.md](docs/skill-architecture.md)
 - 儀表板長相：`docs/mock/dashboard.html`（瀏覽器直接開）
 
-**目前可用：bank 模式（題庫管線）。** setup／loop／review／dashboard 尚未實作。
+**目前可用：setup（弱點建模嚮導）＋ bank（題庫管線）。**
+loop／review／dashboard 尚未實作。
 
 ---
 
-## 開始之前（30 秒）
+## 第零步：建模（每個「考試×弱點」跑一次）
 
-skill 已註冊（`~/.claude/skills/target-learn`），任何 Claude Code session 打
-`/target-learn bank` 即可進入。因為 setup 嚮導還沒做，進 bank 模式時
-**口頭告訴它三件事**：
+skill 已註冊（`~/.claude/skills/target-learn`），任何 Claude Code session 可用：
 
-1. **目標考試**（例：claude-certified-architect-foundations）
-2. **弱點假說**（例：英文題幹解碼在漏分）
-3. **補償器**（例：翻譯成中文）
+```
+/target-learn setup
+```
 
-然後看你屬於哪一種情況：
+嚮導會訪談你三件事並挑戰它們：**目標考試**、**弱點假說**（一句話：知識之外
+什麼在漏分）、**補償器**（例：翻譯）——含四資格條件逐條檢核、共建 3–5 層
+弱點分層、確認統計參數。產出弱點模型卡（`runtime/<ns>/model.md`）並初始化
+資產檔。範例卡：`docs/samples/model-sample.json`。
+
+建完模，看你屬於哪一種情況：
 
 ---
 
@@ -93,10 +97,9 @@ runtime/<考試>×<弱點>/bank/
 
 ## 還沒做的（依序）
 
-1. `setup` 建模嚮導——輸入三元組＋弱點分層＋統計參數的互動流程
-2. `loop`＋examiner agent——日常迭代圈（診斷→靶向訓練→圈級對比）
-3. `/target-review`——正式回測（雙讀協議、弱點稅、出口判定）
-4. `dashboard`——把 mock 接上真資產
+1. `loop`＋examiner agent——日常迭代圈（診斷→靶向訓練→圈級對比）
+2. `/target-review`——正式回測（雙讀協議、弱點稅、出口判定）
+3. `dashboard`——把 mock 接上真資產
 
 在那之前，bank 模式已經能獨立完成「把題庫準備到可信、可用」這件事——
 它本來就是效度關鍵路徑，其他一切都建立在它上面。
