@@ -7,6 +7,7 @@ canonical 格式見 docs/question-bank-pipeline.md §2。
 import argparse
 import hashlib
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -132,6 +133,32 @@ def cmd_add(args):
     return 1 if bad else 0
 
 
+def review_eligible(q):
+    return q["validity_tier"] in ("official", "verified") and not q["polluted"]
+
+
+def cmd_sample(args):
+    pool = load_pool(args.ns)
+    if args.purpose == "review":
+        cand = [q for q in pool if review_eligible(q)]
+    else:
+        cand = [q for q in pool if q["validity_tier"] == "unverified" or q["polluted"]]
+    if args.layer:
+        cand = [q for q in cand if args.layer in q["layer_tags"]]
+    rng = random.Random(args.seed)
+    if len(cand) < args.count:
+        if args.purpose == "review":
+            print(f"回測池不足：需 {args.count}、僅 {len(cand)} 題合格"
+                  f"（統計紀律，先跑匯入/生題管線）", file=sys.stderr)
+            return 1
+        print(f"練習池僅 {len(cand)} 題，全數給出", file=sys.stderr)
+        picked = cand
+    else:
+        picked = rng.sample(cand, args.count)
+    print(json.dumps(picked, ensure_ascii=False, indent=1))
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="bank.py", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -144,6 +171,14 @@ def build_parser():
     a.add_argument("--ns", required=True)
     a.add_argument("--file", required=True)
     a.set_defaults(fn=cmd_add)
+
+    s = sub.add_parser("sample", help="取樣（review=未污染且 official/verified）")
+    s.add_argument("--ns", required=True)
+    s.add_argument("--purpose", required=True, choices=["review", "practice"])
+    s.add_argument("--count", required=True, type=int)
+    s.add_argument("--layer")
+    s.add_argument("--seed", type=int)
+    s.set_defaults(fn=cmd_sample)
     return p
 
 

@@ -104,5 +104,41 @@ class TestAdd(unittest.TestCase):
         self.assertEqual(self._add([make_q(validity_tier="gold")]), 1)
         self.assertEqual(len(self.bank.load_pool(self.ns)), 0)
 
+class TestSample(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ns = Path(self.tmp.name)
+        qs = [make_q(id=f"q-v{i}", validity_tier="verified", layer_tags=["L2"])
+              for i in range(3)]
+        qs += [make_q(id="q-pol", validity_tier="verified", polluted=True),
+               make_q(id="q-unv", validity_tier="unverified", layer_tags=["L3"])]
+        self.bank.save_pool(self.ns, qs)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _sample(self, *extra):
+        import io, contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            code = self.bank.main(["sample", "--ns", str(self.ns), *extra])
+        return code, buf.getvalue()
+
+    def test_review_excludes_polluted_and_unverified(self):
+        code, out = self._sample("--purpose", "review", "--count", "3", "--seed", "1")
+        ids = {q["id"] for q in json.loads(out)}
+        self.assertEqual(code, 0)
+        self.assertEqual(ids, {"q-v0", "q-v1", "q-v2"})
+
+    def test_review_insufficient_fails(self):
+        code, _ = self._sample("--purpose", "review", "--count", "4")
+        self.assertEqual(code, 1)
+
+    def test_practice_pool_and_layer_filter(self):
+        code, out = self._sample("--purpose", "practice", "--count", "5", "--layer", "L3")
+        self.assertEqual(code, 0)
+        self.assertEqual([q["id"] for q in json.loads(out)], ["q-unv"])
+
 if __name__ == "__main__":
     unittest.main()
