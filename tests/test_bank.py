@@ -74,5 +74,35 @@ class TestPoolIO(unittest.TestCase):
         self.assertIn("q-imp1", imp)
         self.assertEqual(len(self.bank.load_pool(self.ns)), 2)
 
+class TestAdd(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ns = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _add(self, qs):
+        f = self.ns / "in.json"
+        f.write_text(json.dumps(qs), encoding="utf-8")
+        return self.bank.main(["add", "--ns", str(self.ns), "--file", str(f)])
+
+    def test_add_assigns_id_and_persists(self):
+        q = make_q(); del q["id"]
+        self.assertEqual(self._add([q]), 0)
+        pool = self.bank.load_pool(self.ns)
+        self.assertEqual(len(pool), 1)
+        self.assertTrue(pool[0]["id"].startswith("q-"))
+
+    def test_add_skips_duplicate_stem(self):
+        self.assertEqual(self._add([make_q()]), 0)
+        self.assertEqual(self._add([make_q(id="q-other")]), 0)
+        self.assertEqual(len(self.bank.load_pool(self.ns)), 1)
+
+    def test_add_rejects_invalid(self):
+        self.assertEqual(self._add([make_q(validity_tier="gold")]), 1)
+        self.assertEqual(len(self.bank.load_pool(self.ns)), 0)
+
 if __name__ == "__main__":
     unittest.main()

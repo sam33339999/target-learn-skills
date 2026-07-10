@@ -5,6 +5,7 @@
 canonical 格式見 docs/question-bank-pipeline.md §2。
 """
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -95,6 +96,42 @@ def cmd_validate(args):
     return 1 if bad else 0
 
 
+def _stem_key(stem):
+    return " ".join(str(stem).split()).lower()
+
+
+def _assign_id(q):
+    if not q.get("id"):
+        h = hashlib.sha256(_stem_key(q["stem"]).encode()).hexdigest()[:8]
+        q["id"] = f"q-{h}"
+    return q
+
+
+def cmd_add(args):
+    incoming = _read_questions_file(args.file)
+    pool = load_pool(args.ns)
+    seen = {_stem_key(q["stem"]) for q in pool}
+    added, skipped, bad = 0, 0, 0
+    for q in incoming:
+        _assign_id(q)
+        errs = validate_question(q)
+        if errs:
+            bad += 1
+            print(f"{q['id']}: " + "; ".join(errs))
+            continue
+        if _stem_key(q["stem"]) in seen:
+            skipped += 1
+            continue
+        seen.add(_stem_key(q["stem"]))
+        pool.append(q)
+        added += 1
+    if not bad:
+        save_pool(args.ns, pool)
+    print(f"新增 {added}、重複跳過 {skipped}、不合法 {bad}"
+          + ("（含不合法題，整批未入池）" if bad else ""))
+    return 1 if bad else 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="bank.py", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -102,6 +139,11 @@ def build_parser():
     v.add_argument("--ns", required=True)
     v.add_argument("--file", required=True)
     v.set_defaults(fn=cmd_validate)
+
+    a = sub.add_parser("add", help="題目入池（指派 id、去重、按來源路由）")
+    a.add_argument("--ns", required=True)
+    a.add_argument("--file", required=True)
+    a.set_defaults(fn=cmd_add)
     return p
 
 
