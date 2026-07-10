@@ -1,0 +1,5 @@
+# 版權紀律（docs/skill-architecture.md §6）：匯入題只留本地
+runtime/**/bank/imported.jsonl
+__pycache__/
+.playwright-mcp/
+*.png

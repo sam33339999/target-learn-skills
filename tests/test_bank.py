@@ -1,0 +1,78 @@
+import importlib.util, json, tempfile, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+def load_bank():
+    spec = importlib.util.spec_from_file_location("bank", ROOT / "scripts" / "bank.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+def make_q(**over):
+    q = {
+        "id": "q-demo0001",
+        "source": {"type": "generated", "origin": "batch-1", "license_note": ""},
+        "stem": "Which option BEST describes prompt caching?",
+        "options": {"A": "a", "B": "b", "C": "c", "D": "d"},
+        "claimed_answer": "B",
+        "evidence": "docs: prompt caching reduces cost for repeated prefixes.",
+        "validity_tier": "unverified",
+        "layer_tags": ["L1"],
+        "difficulty": "medium",
+        "compensated_version": None,
+        "polluted": False,
+        "used_in": [],
+    }
+    q.update(over)
+    return q
+
+class TestValidate(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+
+    def test_valid_question_passes(self):
+        self.assertEqual(self.bank.validate_question(make_q()), [])
+
+    def test_missing_field_fails(self):
+        q = make_q(); del q["stem"]
+        self.assertTrue(any("stem" in e for e in self.bank.validate_question(q)))
+
+    def test_bad_tier_fails(self):
+        errs = self.bank.validate_question(make_q(validity_tier="gold"))
+        self.assertTrue(any("validity_tier" in e for e in errs))
+
+    def test_answer_not_in_options_fails(self):
+        errs = self.bank.validate_question(make_q(claimed_answer="E"))
+        self.assertTrue(any("claimed_answer" in e for e in errs))
+
+    def test_generated_requires_evidence(self):
+        errs = self.bank.validate_question(make_q(evidence=""))
+        self.assertTrue(any("evidence" in e for e in errs))
+
+    def test_generated_cannot_be_official(self):
+        errs = self.bank.validate_question(make_q(validity_tier="official"))
+        self.assertTrue(any("official" in e for e in errs))
+
+class TestPoolIO(unittest.TestCase):
+    def setUp(self):
+        self.bank = load_bank()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ns = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_save_routes_by_source_type(self):
+        qs = [make_q(id="q-gen1"),
+              make_q(id="q-imp1", source={"type": "imported", "origin": "web", "license_note": "local-only"},
+                     evidence="")]
+        self.bank.save_pool(self.ns, qs)
+        gen = (self.ns / "bank" / "generated.jsonl").read_text()
+        imp = (self.ns / "bank" / "imported.jsonl").read_text()
+        self.assertIn("q-gen1", gen)
+        self.assertIn("q-imp1", imp)
+        self.assertEqual(len(self.bank.load_pool(self.ns)), 2)
+
+if __name__ == "__main__":
+    unittest.main()

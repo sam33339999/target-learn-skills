@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""target-learn 題庫工具鏈 — 機械性操作 CLI。
+
+池檔：<ns>/bank/imported.jsonl（gitignore）與 generated.jsonl（可提交）。
+canonical 格式見 docs/question-bank-pipeline.md §2。
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+TIERS = {"official", "verified", "unverified"}
+SOURCE_TYPES = {"imported", "generated"}
+DIFFICULTIES = {"easy", "medium", "hard"}
+REQUIRED = ["id", "source", "stem", "options", "claimed_answer",
+            "validity_tier", "layer_tags", "difficulty", "polluted", "used_in"]
+POOL_FILES = {"imported": "imported.jsonl", "generated": "generated.jsonl"}
+
+
+def validate_question(q):
+    errs = []
+    for k in REQUIRED:
+        if k not in q:
+            errs.append(f"缺少欄位 {k}")
+    if errs:
+        return errs
+    src = q["source"]
+    if not isinstance(src, dict) or src.get("type") not in SOURCE_TYPES:
+        errs.append("source.type 必須是 imported 或 generated")
+    if not str(src.get("origin", "")).strip():
+        errs.append("source.origin 不得為空")
+    if not isinstance(q["options"], dict) or len(q["options"]) < 2:
+        errs.append("options 至少需要 2 個選項")
+    elif q["claimed_answer"] not in q["options"]:
+        errs.append("claimed_answer 不在 options 內")
+    if q["validity_tier"] not in TIERS:
+        errs.append("validity_tier 必須是 official/verified/unverified")
+    if src.get("type") == "generated":
+        if not str(q.get("evidence", "")).strip():
+            errs.append("生成題 evidence 必填（可溯源生題，spec §4）")
+        if q["validity_tier"] == "official":
+            errs.append("生成題不得標 official")
+    if not isinstance(q["layer_tags"], list) or not q["layer_tags"]:
+        errs.append("layer_tags 必須是非空列表")
+    if q["difficulty"] not in DIFFICULTIES:
+        errs.append("difficulty 必須是 easy/medium/hard")
+    if not isinstance(q["polluted"], bool):
+        errs.append("polluted 必須是布林值")
+    if not isinstance(q["used_in"], list):
+        errs.append("used_in 必須是列表")
+    return errs
+
+
+def _bank_dir(ns):
+    d = Path(ns) / "bank"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def load_pool(ns):
+    qs = []
+    for fname in POOL_FILES.values():
+        f = _bank_dir(ns) / fname
+        if f.exists():
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    qs.append(json.loads(line))
+    return qs
+
+
+def save_pool(ns, questions):
+    buckets = {"imported": [], "generated": []}
+    for q in questions:
+        buckets[q["source"]["type"]].append(q)
+    for stype, fname in POOL_FILES.items():
+        lines = [json.dumps(q, ensure_ascii=False) for q in buckets[stype]]
+        (_bank_dir(ns) / fname).write_text(
+            "\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def _read_questions_file(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return data if isinstance(data, list) else [data]
+
+
+def cmd_validate(args):
+    qs = _read_questions_file(args.file)
+    bad = 0
+    for i, q in enumerate(qs):
+        errs = validate_question(q)
+        if errs:
+            bad += 1
+            print(f"[{i}] {q.get('id', '(no id)')}: " + "; ".join(errs))
+    print(f"共 {len(qs)} 題，{bad} 題不合法")
+    return 1 if bad else 0
+
+
+def build_parser():
+    p = argparse.ArgumentParser(prog="bank.py", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("validate", help="檢核題目檔是否符合 canonical 格式")
+    v.add_argument("--ns", required=True)
+    v.add_argument("--file", required=True)
+    v.set_defaults(fn=cmd_validate)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
