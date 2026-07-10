@@ -103,5 +103,44 @@ class TestCheckCmd(unittest.TestCase):
         f = self._write(bad)
         self.assertEqual(self.mod.main(["check", "--file", str(f)]), 1)
 
+class TestInit(unittest.TestCase):
+    def setUp(self):
+        self.mod = load_model_mod()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.ns = self.dir / "ns"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _write(self, m):
+        f = self.dir / "model.json"
+        f.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        return f
+
+    def test_init_creates_card_and_assets(self):
+        f = self._write(make_model())
+        code = self.mod.main(["init", "--ns", str(self.ns), "--file", str(f)])
+        self.assertEqual(code, 0)
+        self.assertTrue((self.ns / "model.json").exists())
+        md = (self.ns / "model.md").read_text(encoding="utf-8")
+        self.assertIn("弱點模型卡", md)
+        self.assertIn("L4", md)
+        self.assertIn("±2.5pp", md)
+        for a in self.mod.ASSET_FILES:
+            self.assertTrue((self.ns / a).exists(), a)
+
+    def test_init_refuses_double_init(self):
+        f = self._write(make_model())
+        self.assertEqual(self.mod.main(["init", "--ns", str(self.ns), "--file", str(f)]), 0)
+        self.assertEqual(self.mod.main(["init", "--ns", str(self.ns), "--file", str(f)]), 1)
+
+    def test_init_refuses_invalid_model(self):
+        m = make_model()
+        del m["stats"]["min_retest_n"]
+        f = self._write(m)
+        self.assertEqual(self.mod.main(["init", "--ns", str(self.ns), "--file", str(f)]), 1)
+        self.assertFalse(self.ns.exists())
+
 if __name__ == "__main__":
     unittest.main()
