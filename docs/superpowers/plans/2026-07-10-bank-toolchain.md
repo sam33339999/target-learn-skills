@@ -36,7 +36,7 @@
 - Test helper: `tests/test_bank.py` 的 `make_q(**over) -> dict`（合法題模板＋覆寫）與
   `load_bank()`（importlib 載入 scripts/bank.py），後續 Task 沿用。
 
-- [ ] **Step 1: 寫失敗測試**
+- [x] **Step 1: 寫失敗測試**
 
 ```python
 # tests/test_bank.py
@@ -120,12 +120,12 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 
 Run: `cd /Users/yaxin/Projects/SKILLs/target-learn && python3 -m unittest tests.test_bank -v`
 Expected: FAIL/ERROR（scripts/bank.py 不存在）
 
-- [ ] **Step 3: 最小實作**
+- [x] **Step 3: 最小實作**
 
 ```python
 #!/usr/bin/env python3
@@ -254,12 +254,12 @@ __pycache__/
 *.png
 ```
 
-- [ ] **Step 4: 跑測試確認通過**
+- [x] **Step 4: 跑測試確認通過**
 
 Run: `python3 -m unittest tests.test_bank -v`
 Expected: 全部 PASS（7 tests OK）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/bank.py tests/test_bank.py .gitignore
@@ -279,7 +279,7 @@ git commit -m "feat(bank): canonical 格式驗證、池檔讀寫與 CLI 骨架"
 - Produces: `cmd_add(args)`；CLI `bank.py add --ns <dir> --file <json>`。
   id 缺省時指派 `q-<stem sha256 前 8 碼>`；同 stem（正規化空白後）已在池中 → 跳過。
 
-- [ ] **Step 1: 寫失敗測試**（附加到 tests/test_bank.py）
+- [x] **Step 1: 寫失敗測試**（附加到 tests/test_bank.py）
 
 ```python
 class TestAdd(unittest.TestCase):
@@ -313,12 +313,12 @@ class TestAdd(unittest.TestCase):
         self.assertEqual(len(self.bank.load_pool(self.ns)), 0)
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 
 Run: `python3 -m unittest tests.test_bank.TestAdd -v`
 Expected: FAIL（add 子命令不存在 → argparse 報錯 SystemExit）
 
-- [ ] **Step 3: 實作**（加入 scripts/bank.py；並在 build_parser 註冊）
+- [x] **Step 3: 實作**（加入 scripts/bank.py；並在 build_parser 註冊）
 
 ```python
 import hashlib
@@ -369,12 +369,12 @@ build_parser 內加入：
     a.set_defaults(fn=cmd_add)
 ```
 
-- [ ] **Step 4: 跑測試確認通過**
+- [x] **Step 4: 跑測試確認通過**
 
 Run: `python3 -m unittest tests.test_bank -v`
 Expected: 全部 PASS（10 tests OK）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/bank.py tests/test_bank.py
@@ -395,7 +395,7 @@ git commit -m "feat(bank): add 子命令——入池、id 指派、stem 去重"
   CLI `bank.py sample --ns <dir> --purpose review|practice --count N [--layer Lx] [--seed S]`，
   stdout 輸出 JSON array。review 數量不足 → exit 1（統計紀律）；practice 不足 → 全給＋stderr 警告。
 
-- [ ] **Step 1: 寫失敗測試**
+- [x] **Step 1: 寫失敗測試**
 
 ```python
 class TestSample(unittest.TestCase):
@@ -435,12 +435,12 @@ class TestSample(unittest.TestCase):
         self.assertEqual([q["id"] for q in json.loads(out)], ["q-unv"])
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 
 Run: `python3 -m unittest tests.test_bank.TestSample -v`
 Expected: FAIL（sample 子命令不存在）
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 ```python
 import random
@@ -484,12 +484,12 @@ build_parser 內加入：
     s.set_defaults(fn=cmd_sample)
 ```
 
-- [ ] **Step 4: 跑測試確認通過**
+- [x] **Step 4: 跑測試確認通過**
 
 Run: `python3 -m unittest tests.test_bank -v`
 Expected: 全部 PASS（13 tests OK）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/bank.py tests/test_bank.py
@@ -516,7 +516,7 @@ git commit -m "feat(bank): sample 子命令——分池取樣與統計紀律護�
     否則 exit 1（補償器校準護欄）。
 - 未知 id 一律 exit 1。
 
-- [ ] **Step 1: 寫失敗測試**
+- [x] **Step 1: 寫失敗測試**
 
 ```python
 class TestStateTransitions(unittest.TestCase):
@@ -582,12 +582,12 @@ class TestStateTransitions(unittest.TestCase):
         self.assertEqual(self._get("q-a")["compensated_version"]["stem"], "翻譯後題幹")
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 
 Run: `python3 -m unittest tests.test_bank.TestStateTransitions -v`
 Expected: FAIL（子命令不存在）
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 ```python
 from datetime import date
@@ -680,12 +680,12 @@ build_parser 內加入：
     sc.set_defaults(fn=cmd_set_comp)
 ```
 
-- [ ] **Step 4: 跑測試確認通過**
+- [x] **Step 4: 跑測試確認通過**
 
 Run: `python3 -m unittest tests.test_bank -v`
 Expected: 全部 PASS（18 tests OK）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/bank.py tests/test_bank.py
@@ -707,7 +707,7 @@ git commit -m "feat(bank): 狀態轉移——pollute/flag/promote/set-comp 與�
   "remaining_retests"(有 --per-retest 時), "warning"(剩餘 ≤1 時)}`。
   dashboard 的 data.json 彙整之後直接消費這個輸出。
 
-- [ ] **Step 1: 寫失敗測試**
+- [x] **Step 1: 寫失敗測試**
 
 ```python
 class TestStats(unittest.TestCase):
@@ -739,12 +739,12 @@ class TestStats(unittest.TestCase):
         self.assertIn("耗竭預警", s["warning"])
 ```
 
-- [ ] **Step 2: 跑測試確認失敗**
+- [x] **Step 2: 跑測試確認失敗**
 
 Run: `python3 -m unittest tests.test_bank.TestStats -v`
 Expected: FAIL（stats 子命令不存在）
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 ```python
 from collections import Counter
@@ -784,12 +784,12 @@ build_parser 內加入：
     st.set_defaults(fn=cmd_stats)
 ```
 
-- [ ] **Step 4: 跑測試確認通過**
+- [x] **Step 4: 跑測試確認通過**
 
 Run: `python3 -m unittest tests.test_bank -v`
 Expected: 全部 PASS（19 tests OK）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/bank.py tests/test_bank.py
@@ -808,7 +808,7 @@ git commit -m "feat(bank): stats 子命令——池帳統計與耗竭預警"
 - Produces: 可被 Claude Code 發現的 skill，本期只實作 bank 模式；
   setup/loop/dashboard 模式明確標註「未實作，見 docs/skill-architecture.md」。
 
-- [ ] **Step 1: 撰寫 SKILL.md**
+- [x] **Step 1: 撰寫 SKILL.md**
 
 ```markdown
 ---
@@ -888,13 +888,13 @@ docs/question-bank-pipeline.md。
 以此為本次 bank 工作的最高優先目標。
 ```
 
-- [ ] **Step 2: 驗證**
+- [x] **Step 2: 驗證**
 
 Run: `python3 -m unittest tests.test_bank -v && python3 scripts/bank.py --help`
 Expected: 測試全 PASS；help 列出 validate/add/sample/pollute/flag/promote/set-comp/stats 八個子命令。
 人工核對 SKILL.md：B1–B4 中引用的每個 CLI 命令與旗標都真實存在。
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add skills/target-learn/SKILL.md
@@ -911,7 +911,7 @@ git commit -m "feat(skill): target-learn bank 模式操作規程"
 **Interfaces:**
 - Consumes: 全部子命令。
 
-- [ ] **Step 1: 走一遍匯入→晉升→取樣→污染→統計**
+- [x] **Step 1: 走一遍匯入→晉升→取樣→污染→統計**
 
 ```bash
 cd /Users/yaxin/Projects/SKILLs/target-learn
@@ -936,7 +936,7 @@ python3 scripts/bank.py stats    --ns runtime/demo --per-retest 1 --json
 Expected: validate 0 錯；add 新增 1；promote OK；sample 輸出該題 JSON；
 pollute 後 stats 顯示 `review_eligible: 0` 與耗竭預警。
 
-- [ ] **Step 2: 確認 gitignore 生效並提交 demo 自產資產**
+- [x] **Step 2: 確認 gitignore 生效並提交 demo 自產資產**
 
 Run: `git status --porcelain runtime/`
 Expected: 只出現 `runtime/demo/bank/generated.jsonl`（imported.jsonl 若存在不得出現）。
