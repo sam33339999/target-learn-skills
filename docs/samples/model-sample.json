@@ -1,5 +1,6 @@
 {
  "exam": "claude-certified-architect-foundations",
+ "exam_meta": {"pass_line": 70, "margin": 5},
  "weakness": "英文題幹解碼在漏分（翻譯後可過、原文不過）",
  "compensator": {
   "name": "翻譯",

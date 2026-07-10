@@ -54,6 +54,12 @@ def check_model(m):
         v = stats.get(k)
         if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
             errs.append(f"統計紀律參數 {k} 必填且需為正數（不填不開跑）")
+    em = m.get("exam_meta")
+    if em is not None:
+        for k in ("pass_line", "margin"):
+            v = em.get(k)
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or v <= 0:
+                errs.append(f"exam_meta.{k} 需為正數（出口判定要用，FRAMEWORK §12）")
     return errs
 
 
