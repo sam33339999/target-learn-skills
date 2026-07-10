@@ -1,12 +1,13 @@
 ---
 name: target-learn
-description: 弱點參數化培訓框架的操作入口。可用模式：setup（弱點建模嚮導）、bank（題庫管線：匯入、生題、補償版校準、池帳）、loop（日常迭代圈：A/B 診斷、靶向訓練、圈末結算）。觸發詞：考照培訓、弱點建模、題庫、生題、刷題、練一圈、setup、bank、loop。
+description: 弱點參數化培訓框架的操作入口。四模式：setup（弱點建模嚮導）、bank（題庫管線：匯入、生題、補償版校準、池帳）、loop（日常迭代圈：A/B 診斷、靶向訓練、圈末結算）、dashboard（進度儀表板）。正式回測見 /target-review。觸發詞：考照培訓、弱點建模、題庫、生題、刷題、練一圈、儀表板、進度。
 ---
 
 # target-learn
 
-依第一個參數路由：`setup`｜`bank`｜`loop`｜`dashboard`（未實作，
-規格見 docs/skill-architecture.md）。新的「考試×弱點」一律先跑 setup。
+依第一個參數路由：`setup`｜`bank`｜`loop`｜`dashboard`。
+新的「考試×弱點」一律先跑 setup。正式回測是獨立 skill：`/target-review`
+（測量與訓練分離，FRAMEWORK 原則 5）。
 
 ## 資料位置
 
@@ -184,3 +185,11 @@ error_band_pp（±2.5）、delta_zero_pp（<2）、knowledge_floor_pct（20）�
 檢定兩件事並明確報告使用者：
 - **假說**：補償後分數顯著高於原始分？不顯著＝弱點假說存疑，回 setup 修。
 - **知識底盤**：知識錯誤率 ≤ 門檻？超標＝先跑知識軌，弱點稅暫停採信。
+
+## dashboard 模式（進度儀表板）
+
+1. `python3 scripts/dashboard.py build --ns <ns>` → 產出
+   `runtime/<ns>/dashboard.html`（單檔、可 file:// 直開）。
+2. 用 SendUserFile（display: render）把 HTML 送給使用者。
+3. 口頭補一句重點：判定分支、弱點稅趨勢、止損旗標（若有）。
+   唯讀快照——資產有新落帳就重跑 build。
