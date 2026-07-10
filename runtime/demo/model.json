@@ -1,0 +1,61 @@
+{
+ "exam": "claude-certified-architect-foundations",
+ "weakness": "英文題幹解碼在漏分（翻譯後可過、原文不過）",
+ "compensator": {
+  "name": "翻譯",
+  "conditions": {
+   "equal_knowledge": {
+    "passed": true,
+    "note": "翻譯只轉換語言載體，不改變答對所需的領域知識"
+   },
+   "mechanical": {
+    "passed": true,
+    "note": "任何題目都能穩定產生中文翻譯版"
+   },
+   "fadeable": {
+    "passed": true,
+    "note": "三級：全翻譯 → 只標注關鍵術語 → 裸考"
+   },
+   "orthogonal": {
+    "passed": true,
+    "note": "逐層檢查：翻譯不代勞 L1 重貼標籤、L2 句式辨識、L3 干擾項辨析、L4 限時整合任一訓練標的（訓練時各層用的是原文素材）"
+   }
+  }
+ },
+ "layers": [
+  {
+   "id": "L1",
+   "name": "術語層",
+   "mechanism": "看到英文術語接不上已知概念（如 provisioning）",
+   "training": "重貼標籤：英文標籤接到已有概念，間隔重複維持",
+   "integration": false
+  },
+  {
+   "id": "L2",
+   "name": "題幹句式層",
+   "mechanism": "EXCEPT／MOST cost-effective 等邏輯運算子讀漏",
+   "training": "句式封閉集合逐條窮盡；練「先掃運算子再讀內容」",
+   "integration": false
+  },
+  {
+   "id": "L3",
+   "name": "選項辨析層",
+   "mechanism": "選項都看得懂，近義干擾項分不出",
+   "training": "干擾項配對訓練",
+   "integration": false
+  },
+  {
+   "id": "L4",
+   "name": "速度整合層",
+   "mechanism": "單層都會，計時下崩潰",
+   "training": "限時套題＋鷹架撤除",
+   "integration": true
+  }
+ ],
+ "stats": {
+  "min_retest_n": 40,
+  "error_band_pp": 2.5,
+  "delta_zero_pp": 2.0,
+  "knowledge_floor_pct": 20
+ }
+}

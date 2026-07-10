@@ -36,12 +36,12 @@
   CLI `python3 scripts/model.py check --file model.json`（0/1）。
 - Test helper: `make_model(**over)` 合法模型模板，後續沿用。
 
-- [ ] **Step 1: 失敗測試**（tests/test_model.py，含 make_model、通過案例、
+- [x] **Step 1: 失敗測試**（tests/test_model.py，含 make_model、通過案例、
   統計參數缺失、orthogonal 未過、整合層不在最後、層數不足等案例——完整碼見實作紀錄）
-- [ ] **Step 2: 跑測試確認失敗**
-- [ ] **Step 3: 實作 check_model＋cmd_check＋parser**
-- [ ] **Step 4: 全綠**
-- [ ] **Step 5: Commit** `feat(setup): 模型卡檢核——資格條件/分層品質/統計紀律`
+- [x] **Step 2: 跑測試確認失敗**
+- [x] **Step 3: 實作 check_model＋cmd_check＋parser**
+- [x] **Step 4: 全綠**
+- [x] **Step 5: Commit** `feat(setup): 模型卡檢核——資格條件/分層品質/統計紀律`
 
 ### Task 2: init 子命令（命名空間初始化）
 
@@ -49,9 +49,9 @@
 - Produces: `render_md(m) -> str`；CLI `model.py init --ns <dir> --file model.json`：
   檢核→寫 model.json＋model.md→touch 六個空資產檔→出口提示（bank 盤點＋圈 0）。
 
-- [ ] **Step 1: 失敗測試**（init 建齊檔案、拒絕二次初始化、拒絕不合格模型卡）
-- [ ] **Step 2: 確認失敗** → **Step 3: 實作** → **Step 4: 全綠**
-- [ ] **Step 5: Commit** `feat(setup): init——模型卡落地與資產檔初始化`
+- [x] **Step 1: 失敗測試**（init 建齊檔案、拒絕二次初始化、拒絕不合格模型卡）
+- [x] **Step 2: 確認失敗** → **Step 3: 實作** → **Step 4: 全綠**
+- [x] **Step 5: Commit** `feat(setup): init——模型卡落地與資產檔初始化`
 
 ### Task 3: SKILL.md setup 節＋文件同步
 
@@ -61,9 +61,9 @@
 - Modify: `README.md`（「開始之前」改為先跑 setup；未做清單移除 setup）
 - Create: `docs/samples/model-sample.json`（附錄 A 實例：CCA × 英文載體，四層）
 
-- [ ] **Step 1: 撰寫** → **Step 2: 人工核對 CLI 引用真實存在** → **Step 3: Commit**
+- [x] **Step 1: 撰寫** → **Step 2: 人工核對 CLI 引用真實存在** → **Step 3: Commit**
 
 ### Task 4: 端到端煙霧測試
 
-- [ ] `check` sample 通過 → `init --ns runtime/demo --file docs/samples/model-sample.json`
+- [x] `check` sample 通過 → `init --ns runtime/demo --file docs/samples/model-sample.json`
   → 確認 model.md 渲染正確、六個資產檔存在、二次 init 被拒 → 提交 demo 產物。
